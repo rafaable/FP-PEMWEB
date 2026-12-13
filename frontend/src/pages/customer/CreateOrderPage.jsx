@@ -208,14 +208,6 @@ export function CreateOrderPage() {
     setCart((prev) => prev.filter((item) => item.layanan.id_layanan !== idLayanan));
   };
 
-  const bad = cart.find(
-    (c) => c.layanan.tipe_layanan === 'Satuan' && !Number.isInteger(Number(c.jumlah))
-  );
-  if (bad) {
-    setStepError(`Jumlah ${bad.layanan.nama_layanan} harus bilangan bulat.`);
-    return;
-  }
-
   const handleSaveOrder = async () => {
     setStepError('');
     if (cart.length === 0) {
