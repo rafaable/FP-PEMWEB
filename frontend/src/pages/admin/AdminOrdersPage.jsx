@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
   AlertTriangle,
@@ -8,7 +8,7 @@ import {
   Plus,
   Search,
 } from 'lucide-react';
-import { apiFetch } from '../../utils/api';
+import { useFetch } from '../../hooks/useFetch';
 import { formatRupiah, formatTanggal, formatWhatsAppUrl } from '../../utils/format';
 import { StatusBadge, PaymentBadge } from '../../components/StatusBadge';
 import { EmptyState, ErrorBanner, LoadingSpinner } from '../../components/StateViews';
@@ -17,11 +17,6 @@ const STATUS_TABS = ['all', 'Diterima', 'Diproses', 'Selesai', 'Diambil', 'Dibat
 
 export function AdminOrdersPage() {
   const [searchParams] = useSearchParams();
-  const [orders, setOrders] = useState([]);
-  const [statusCounts, setStatusCounts] = useState({});
-  const [pagination, setPagination] = useState({ page: 1, totalPages: 1, total: 0 });
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
 
   const [search, setSearch] = useState(searchParams.get('search') || '');
   const [status, setStatus] = useState(searchParams.get('status') || 'all');
@@ -29,32 +24,19 @@ export function AdminOrdersPage() {
   const [sort, setSort] = useState('newest');
   const [page, setPage] = useState(1);
 
-  const loadOrders = async () => {
-    try {
-      setLoading(true);
-      setError('');
-      const params = new URLSearchParams({
-        search,
-        status,
-        payment_status: paymentStatus,
-        sort,
-        page: String(page),
-        limit: '10',
-      });
-      const res = await apiFetch(`/orders?${params.toString()}`);
-      setOrders(res.data || []);
-      setStatusCounts(res.status_counts || {});
-      setPagination(res.pagination || { page: 1, totalPages: 1, total: 0 });
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setLoading(false);
-    }
-  };
+  const params = new URLSearchParams({
+    search,
+    status,
+    payment_status: paymentStatus,
+    sort,
+    page: String(page),
+    limit: '10',
+  });
+  const { data, loading, error, reload } = useFetch(`/orders?${params.toString()}`);
 
-  useEffect(() => {
-    loadOrders();
-  }, [search, status, paymentStatus, sort, page]);
+  const orders = data?.data || [];
+  const statusCounts = data?.status_counts || {};
+  const pagination = data?.pagination || { page: 1, totalPages: 1, total: 0 };
 
   const totalAll = Object.values(statusCounts).reduce((a, b) => a + b, 0);
 
@@ -62,14 +44,14 @@ export function AdminOrdersPage() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h2 className="text-2xl font-extrabold text-[#0B2B46]">Daftar Order</h2>
-          <p className="text-sm text-slate-500">
+          <h2 className="text-2xl font-display font-semibold text-navy">Daftar Order</h2>
+          <p className="text-sm text-muted">
             Kelola status pengerjaan, penimbangan, pembayaran, dan pengingat pengambilan cucian.
           </p>
         </div>
         <Link
           to="/admin/order/baru"
-          className="inline-flex items-center gap-2 rounded-xl bg-[#0B2B46] px-4 py-2.5 text-sm font-bold text-white hover:bg-[#0097A7] transition"
+          className="inline-flex items-center gap-2 rounded-xl bg-navy px-4 py-2.5 text-sm font-bold text-white hover:bg-aqua-deep transition"
         >
           <Plus className="h-4 w-4" />
           Order Walk-in Baru
@@ -91,8 +73,8 @@ export function AdminOrdersPage() {
               }}
               className={`rounded-xl px-3.5 py-2 text-xs font-bold transition cursor-pointer ${
                 active
-                  ? 'bg-[#0B2B46] text-white shadow-xs'
-                  : 'bg-white border border-slate-200 text-slate-600 hover:border-[#0097A7]'
+                  ? 'bg-navy text-white shadow-card'
+                  : 'bg-white border border-line text-deep hover:border-aqua-deep'
               }`}
             >
               {tab === 'all' ? 'Semua' : tab} ({count})
@@ -102,9 +84,9 @@ export function AdminOrdersPage() {
       </div>
 
       {/* Filter Bar */}
-      <div className="grid grid-cols-1 md:grid-cols-12 gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
+      <div className="grid grid-cols-1 md:grid-cols-12 gap-3 rounded-3xl border border-line/70 bg-white/90 p-4 shadow-card">
         <div className="md:col-span-5 relative">
-          <Search className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+          <Search className="h-4 w-4 text-muted absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             value={search}
@@ -113,7 +95,7 @@ export function AdminOrdersPage() {
               setSearch(e.target.value);
             }}
             placeholder="Cari kode order atau nama pelanggan..."
-            className="w-full rounded-xl border border-slate-200 bg-slate-50 pl-9 pr-3 py-2 text-sm focus:border-[#0097A7] focus:bg-white focus:outline-none"
+            className="w-full rounded-xl border border-line bg-soft pl-9 pr-3 py-2 text-sm focus:border-aqua-deep focus:bg-white focus:outline-none"
           />
         </div>
 
@@ -124,7 +106,7 @@ export function AdminOrdersPage() {
               setPage(1);
               setPaymentStatus(e.target.value);
             }}
-            className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-semibold text-[#0B2B46] focus:border-[#0097A7] focus:outline-none"
+            className="w-full rounded-xl border border-line bg-soft px-3 py-2 text-sm font-semibold text-navy focus:border-aqua-deep focus:outline-none"
           >
             <option value="all">Semua Status Pembayaran</option>
             <option value="Belum Lunas">Belum Lunas (Belum Bayar / Sebagian)</option>
@@ -141,7 +123,7 @@ export function AdminOrdersPage() {
               setPage(1);
               setSort(e.target.value);
             }}
-            className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-semibold text-[#0B2B46] focus:border-[#0097A7] focus:outline-none"
+            className="w-full rounded-xl border border-line bg-soft px-3 py-2 text-sm font-semibold text-navy focus:border-aqua-deep focus:outline-none"
           >
             <option value="newest">Terbaru</option>
             <option value="oldest">Terlama</option>
@@ -151,7 +133,7 @@ export function AdminOrdersPage() {
         </div>
       </div>
 
-      {error && <ErrorBanner message={error} onRetry={loadOrders} />}
+      {error && <ErrorBanner message={error} onRetry={reload} />}
 
       {loading ? (
         <LoadingSpinner label="Memuat daftar order..." />
@@ -161,11 +143,11 @@ export function AdminOrdersPage() {
           description="Coba ubah filter status, pembayaran, atau kata kunci pencarian."
         />
       ) : (
-        <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
+        <div className="overflow-hidden rounded-3xl border border-line/70 bg-white/90 shadow-card">
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="bg-[#0B2B46] text-left text-white">
+                <tr className="bg-navy text-left text-white">
                   <th className="px-4 py-3 font-semibold">Kode Order</th>
                   <th className="px-4 py-3 font-semibold">Pelanggan</th>
                   <th className="px-4 py-3 font-semibold">Tanggal Masuk</th>
@@ -175,11 +157,11 @@ export function AdminOrdersPage() {
                   <th className="px-4 py-3 font-semibold text-right">Aksi</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-line/70">
                 {orders.map((order) => (
-                  <tr key={order.id_order} className="hover:bg-slate-50">
+                  <tr key={order.id_order} className="hover:bg-sky/50">
                     <td className="px-4 py-3.5">
-                      <div className="font-extrabold text-[#0B2B46]">{order.kode_order}</div>
+                      <div className="font-bold text-navy">{order.kode_order}</div>
                       {order.status === 'Selesai' && order.hari_terlambat > 0 && (
                         <span className="mt-1 inline-flex items-center gap-1 rounded-md bg-rose-100 px-2 py-0.5 text-[11px] font-bold text-rose-700">
                           <AlertTriangle className="h-3 w-3" />
@@ -188,10 +170,10 @@ export function AdminOrdersPage() {
                       )}
                     </td>
                     <td className="px-4 py-3.5">
-                      <div className="font-bold text-[#0B2B46]">{order.pelanggan?.nama}</div>
-                      <div className="text-xs text-slate-400">{order.pelanggan?.no_hp}</div>
+                      <div className="font-bold text-navy">{order.pelanggan?.nama}</div>
+                      <div className="text-xs text-muted">{order.pelanggan?.no_hp}</div>
                     </td>
-                    <td className="px-4 py-3.5 text-slate-600">{formatTanggal(order.tgl_masuk)}</td>
+                    <td className="px-4 py-3.5 text-deep">{formatTanggal(order.tgl_masuk)}</td>
                     <td className="px-4 py-3.5">
                       <StatusBadge status={order.status} />
                     </td>
@@ -199,7 +181,7 @@ export function AdminOrdersPage() {
                       <PaymentBadge status={order.status_pembayaran} />
                     </td>
                     <td className="px-4 py-3.5">
-                      <div className="font-bold text-[#0B2B46]">
+                      <div className="font-bold text-navy">
                         {formatRupiah(order.total_tagihan)}
                       </div>
                       {order.sisa_pembayaran > 0 && order.status !== 'Dibatalkan' && (
@@ -225,7 +207,7 @@ export function AdminOrdersPage() {
                       )}
                       <Link
                         to={`/admin/order/${order.id_order}`}
-                        className="inline-flex items-center rounded-lg bg-[#0B2B46] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#0097A7]"
+                        className="inline-flex items-center rounded-lg bg-navy px-3 py-1.5 text-xs font-bold text-white hover:bg-aqua-deep"
                       >
                         Kelola
                       </Link>
@@ -236,7 +218,7 @@ export function AdminOrdersPage() {
             </table>
           </div>
 
-          <div className="flex items-center justify-between border-t border-slate-100 px-4 py-3 text-xs text-slate-500">
+          <div className="flex items-center justify-between border-t border-line/60 px-4 py-3 text-xs text-muted">
             <span>
               Halaman {pagination.page} dari {pagination.totalPages} ({pagination.total} order)
             </span>
@@ -245,7 +227,7 @@ export function AdminOrdersPage() {
                 type="button"
                 disabled={page <= 1}
                 onClick={() => setPage((p) => p - 1)}
-                className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 font-semibold disabled:opacity-40 cursor-pointer"
+                className="inline-flex items-center gap-1 rounded-lg border border-line px-2.5 py-1 font-semibold disabled:opacity-40 cursor-pointer"
               >
                 <ChevronLeft className="h-3.5 w-3.5" /> Prev
               </button>
@@ -253,7 +235,7 @@ export function AdminOrdersPage() {
                 type="button"
                 disabled={page >= pagination.totalPages}
                 onClick={() => setPage((p) => p + 1)}
-                className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 font-semibold disabled:opacity-40 cursor-pointer"
+                className="inline-flex items-center gap-1 rounded-lg border border-line px-2.5 py-1 font-semibold disabled:opacity-40 cursor-pointer"
               >
                 Next <ChevronRight className="h-3.5 w-3.5" />
               </button>

@@ -126,8 +126,8 @@ export function AdminServicesPage() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h2 className="text-2xl font-extrabold text-[#0B2B46]">Kelola Layanan</h2>
-          <p className="text-sm text-slate-500">
+          <h2 className="text-2xl font-display font-semibold text-navy">Kelola Layanan</h2>
+          <p className="text-sm text-muted">
             Atur layanan Kiloan & Satuan, paket Reguler & Express, harga, estimasi, dan status
             aktif.
           </p>
@@ -135,7 +135,7 @@ export function AdminServicesPage() {
         <button
           type="button"
           onClick={openCreate}
-          className="inline-flex items-center gap-2 rounded-xl bg-[#0B2B46] px-4 py-2.5 text-sm font-bold text-white hover:bg-[#0097A7] cursor-pointer"
+          className="inline-flex items-center gap-2 rounded-xl bg-navy px-4 py-2.5 text-sm font-bold text-white hover:bg-aqua-deep cursor-pointer"
         >
           <Plus className="h-4 w-4" />
           Tambah Layanan
@@ -151,15 +151,15 @@ export function AdminServicesPage() {
       {error && <ErrorBanner message={error} onRetry={loadServices} />}
 
       {/* Filter Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
-        <div className="inline-flex rounded-xl bg-slate-100 p-1">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-line/70 bg-white/90 p-4 shadow-card">
+        <div className="inline-flex rounded-xl bg-sky p-1">
           {['all', 'Kiloan', 'Satuan'].map((t) => (
             <button
               key={t}
               type="button"
               onClick={() => setTipeFilter(t)}
               className={`rounded-lg px-4 py-1.5 text-xs font-bold cursor-pointer ${
-                tipeFilter === t ? 'bg-[#0B2B46] text-white' : 'text-slate-600'
+                tipeFilter === t ? 'bg-navy text-white' : 'text-deep'
               }`}
             >
               {t === 'all' ? 'Semua Tipe' : t}
@@ -168,13 +168,13 @@ export function AdminServicesPage() {
         </div>
 
         <div className="relative w-full sm:w-64">
-          <Search className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+          <Search className="h-4 w-4 text-muted absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Cari layanan..."
-            className="w-full rounded-xl border border-slate-200 bg-slate-50 pl-9 pr-3 py-2 text-sm focus:border-[#0097A7] focus:outline-none"
+            className="w-full rounded-xl border border-line bg-soft pl-9 pr-3 py-2 text-sm focus:border-aqua-deep focus:outline-none"
           />
         </div>
       </div>
@@ -187,11 +187,11 @@ export function AdminServicesPage() {
           description="Tambahkan layanan baru untuk memulai transaksi laundry."
         />
       ) : (
-        <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
+        <div className="overflow-hidden rounded-3xl border border-line/70 bg-white/90 shadow-card">
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="bg-[#0B2B46] text-left text-white">
+                <tr className="bg-navy text-left text-white">
                   <th className="px-4 py-3 font-semibold">Nama Layanan</th>
                   <th className="px-4 py-3 font-semibold">Tipe</th>
                   <th className="px-4 py-3 font-semibold">Paket</th>
@@ -201,11 +201,11 @@ export function AdminServicesPage() {
                   <th className="px-4 py-3 font-semibold text-right">Aksi</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-line/70">
                 {services.map((s) => (
-                  <tr key={s.id_layanan} className="hover:bg-slate-50">
-                    <td className="px-4 py-3 font-bold text-[#0B2B46]">{s.nama_layanan}</td>
-                    <td className="px-4 py-3 text-slate-600">{s.tipe_layanan}</td>
+                  <tr key={s.id_layanan} className="hover:bg-sky/50">
+                    <td className="px-4 py-3 font-bold text-navy">{s.nama_layanan}</td>
+                    <td className="px-4 py-3 text-deep">{s.tipe_layanan}</td>
                     <td className="px-4 py-3">
                       <span
                         className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${
@@ -217,16 +217,16 @@ export function AdminServicesPage() {
                         {s.paket}
                       </span>
                     </td>
-                    <td className="px-4 py-3 font-bold text-[#0097A7]">
+                    <td className="px-4 py-3 font-bold text-aqua-deep">
                       {formatRupiah(s.harga_satuan)} / {s.satuan}
                     </td>
-                    <td className="px-4 py-3 text-slate-600">{s.estimasi_teks}</td>
+                    <td className="px-4 py-3 text-deep">{s.estimasi_teks}</td>
                     <td className="px-4 py-3">
                       <span
                         className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${
                           s.status_aktif
                             ? 'bg-emerald-100 text-emerald-800'
-                            : 'bg-slate-100 text-slate-500'
+                            : 'bg-sky text-muted'
                         }`}
                       >
                         {s.status_aktif ? 'Aktif' : 'Nonaktif'}
@@ -236,7 +236,7 @@ export function AdminServicesPage() {
                       <button
                         type="button"
                         onClick={() => openEdit(s)}
-                        className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-bold text-[#0B2B46] hover:bg-slate-100 cursor-pointer"
+                        className="inline-flex items-center gap-1 rounded-lg border border-line px-2.5 py-1 text-xs font-bold text-navy hover:bg-sky cursor-pointer"
                       >
                         <Edit3 className="h-3.5 w-3.5" /> Edit
                       </button>
@@ -261,13 +261,13 @@ export function AdminServicesPage() {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
           <div className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-xl space-y-4">
             <div className="flex items-center justify-between">
-              <h3 className="text-lg font-extrabold text-[#0B2B46]">
+              <h3 className="text-lg font-display font-semibold text-navy">
                 {editingId ? 'Edit Layanan' : 'Tambah Layanan Baru'}
               </h3>
               <button
                 type="button"
                 onClick={() => setModalOpen(false)}
-                className="text-slate-400 hover:text-slate-600 cursor-pointer"
+                className="text-muted hover:text-deep cursor-pointer"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -277,7 +277,7 @@ export function AdminServicesPage() {
 
             <form onSubmit={handleSave} className="space-y-3.5">
               <div>
-                <label className="block text-xs font-bold uppercase text-slate-500 mb-1">
+                <label className="block text-xs font-bold uppercase text-muted mb-1">
                   Nama Layanan
                 </label>
                 <input
@@ -285,13 +285,13 @@ export function AdminServicesPage() {
                   required
                   value={form.nama_layanan}
                   onChange={(e) => setForm({ ...form, nama_layanan: e.target.value })}
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
+                  className="w-full rounded-xl border border-line px-3 py-2 text-sm"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-bold uppercase text-slate-500 mb-1">
+                  <label className="block text-xs font-bold uppercase text-muted mb-1">
                     Tipe Layanan
                   </label>
                   <select
@@ -303,20 +303,20 @@ export function AdminServicesPage() {
                         satuan: e.target.value === 'Kiloan' ? 'kg' : 'pcs',
                       })
                     }
-                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-semibold"
+                    className="w-full rounded-xl border border-line px-3 py-2 text-sm font-semibold"
                   >
                     <option value="Kiloan">Kiloan</option>
                     <option value="Satuan">Satuan</option>
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-bold uppercase text-slate-500 mb-1">
+                  <label className="block text-xs font-bold uppercase text-muted mb-1">
                     Paket
                   </label>
                   <select
                     value={form.paket}
                     onChange={(e) => setForm({ ...form, paket: e.target.value })}
-                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-semibold"
+                    className="w-full rounded-xl border border-line px-3 py-2 text-sm font-semibold"
                   >
                     <option value="Reguler">Reguler</option>
                     <option value="Express">Express</option>
@@ -326,7 +326,7 @@ export function AdminServicesPage() {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-bold uppercase text-slate-500 mb-1">
+                  <label className="block text-xs font-bold uppercase text-muted mb-1">
                     Harga Satuan (Rp)
                   </label>
                   <input
@@ -335,11 +335,11 @@ export function AdminServicesPage() {
                     min="100"
                     value={form.harga_satuan}
                     onChange={(e) => setForm({ ...form, harga_satuan: e.target.value })}
-                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-bold"
+                    className="w-full rounded-xl border border-line px-3 py-2 text-sm font-bold"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold uppercase text-slate-500 mb-1">
+                  <label className="block text-xs font-bold uppercase text-muted mb-1">
                     Satuan
                   </label>
                   <input
@@ -348,14 +348,14 @@ export function AdminServicesPage() {
                     value={form.satuan}
                     onChange={(e) => setForm({ ...form, satuan: e.target.value })}
                     placeholder="kg / pcs / lembar"
-                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
+                    className="w-full rounded-xl border border-line px-3 py-2 text-sm"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-3 gap-3">
                 <div>
-                  <label className="block text-xs font-bold uppercase text-slate-500 mb-1">
+                  <label className="block text-xs font-bold uppercase text-muted mb-1">
                     Est. Hari
                   </label>
                   <input
@@ -364,11 +364,11 @@ export function AdminServicesPage() {
                     required
                     value={form.estimasi_hari}
                     onChange={(e) => setForm({ ...form, estimasi_hari: e.target.value })}
-                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
+                    className="w-full rounded-xl border border-line px-3 py-2 text-sm"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold uppercase text-slate-500 mb-1">
+                  <label className="block text-xs font-bold uppercase text-muted mb-1">
                     Est. Jam
                   </label>
                   <input
@@ -377,11 +377,11 @@ export function AdminServicesPage() {
                     required
                     value={form.estimasi_jam}
                     onChange={(e) => setForm({ ...form, estimasi_jam: e.target.value })}
-                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
+                    className="w-full rounded-xl border border-line px-3 py-2 text-sm"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold uppercase text-slate-500 mb-1">
+                  <label className="block text-xs font-bold uppercase text-muted mb-1">
                     Label Estimasi
                   </label>
                   <input
@@ -390,12 +390,12 @@ export function AdminServicesPage() {
                     value={form.estimasi_teks}
                     onChange={(e) => setForm({ ...form, estimasi_teks: e.target.value })}
                     placeholder="6 jam / 1 hari"
-                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
+                    className="w-full rounded-xl border border-line px-3 py-2 text-sm"
                   />
                 </div>
               </div>
 
-              <label className="flex items-center gap-2 text-sm font-semibold text-[#0B2B46]">
+              <label className="flex items-center gap-2 text-sm font-semibold text-navy">
                 <input
                   type="checkbox"
                   checked={form.status_aktif}
@@ -408,14 +408,14 @@ export function AdminServicesPage() {
                 <button
                   type="button"
                   onClick={() => setModalOpen(false)}
-                  className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-bold text-slate-600 cursor-pointer"
+                  className="rounded-xl border border-line px-4 py-2 text-sm font-bold text-deep cursor-pointer"
                 >
                   Batal
                 </button>
                 <button
                   type="submit"
                   disabled={saving}
-                  className="rounded-xl bg-[#0B2B46] px-5 py-2 text-sm font-bold text-white hover:bg-[#0097A7] cursor-pointer"
+                  className="rounded-xl bg-navy px-5 py-2 text-sm font-bold text-white hover:bg-aqua-deep cursor-pointer"
                 >
                   {saving ? 'Menyimpan...' : 'Simpan'}
                 </button>

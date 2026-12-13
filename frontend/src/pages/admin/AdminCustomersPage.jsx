@@ -50,20 +50,20 @@ export function AdminCustomersPage() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h2 className="text-2xl font-extrabold text-[#0B2B46]">Daftar Pelanggan</h2>
-          <p className="text-sm text-slate-500">
+          <h2 className="text-2xl font-display font-semibold text-navy">Daftar Pelanggan</h2>
+          <p className="text-sm text-muted">
             Data pelanggan, jumlah order, total belanja, serta akses cepat WhatsApp.
           </p>
         </div>
 
         <div className="relative w-full sm:w-72">
-          <Search className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+          <Search className="h-4 w-4 text-muted absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Cari nama, email, atau no HP..."
-            className="w-full rounded-xl border border-slate-200 bg-white pl-9 pr-3 py-2 text-sm focus:border-[#0097A7] focus:outline-none"
+            className="w-full rounded-xl border border-line bg-white pl-9 pr-3 py-2 text-sm focus:border-aqua-deep focus:outline-none"
           />
         </div>
       </div>
@@ -78,11 +78,11 @@ export function AdminCustomersPage() {
           description="Coba ubah kata kunci pencarian."
         />
       ) : (
-        <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
+        <div className="overflow-hidden rounded-3xl border border-line/70 bg-white/90 shadow-card">
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="bg-[#0B2B46] text-left text-white">
+                <tr className="bg-navy text-left text-white">
                   <th className="px-4 py-3 font-semibold">Pelanggan</th>
                   <th className="px-4 py-3 font-semibold">WhatsApp</th>
                   <th className="px-4 py-3 font-semibold">Alamat</th>
@@ -91,19 +91,19 @@ export function AdminCustomersPage() {
                   <th className="px-4 py-3 font-semibold text-right">Aksi</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-line/70">
                 {customers.map((c) => (
-                  <tr key={c.id_pelanggan} className="hover:bg-slate-50">
+                  <tr key={c.id_pelanggan} className="hover:bg-sky/50">
                     <td className="px-4 py-3.5">
-                      <div className="font-bold text-[#0B2B46]">{c.nama}</div>
-                      <div className="text-xs text-slate-400">{c.email}</div>
+                      <div className="font-bold text-navy">{c.nama}</div>
+                      <div className="text-xs text-muted">{c.email}</div>
                     </td>
-                    <td className="px-4 py-3.5 text-slate-600">{c.no_hp}</td>
-                    <td className="px-4 py-3.5 text-slate-500 max-w-xs truncate">
+                    <td className="px-4 py-3.5 text-deep">{c.no_hp}</td>
+                    <td className="px-4 py-3.5 text-muted max-w-xs truncate">
                       {c.alamat || '—'}
                     </td>
-                    <td className="px-4 py-3.5 font-bold text-[#0B2B46]">{c.jumlah_order}</td>
-                    <td className="px-4 py-3.5 font-extrabold text-[#0097A7]">
+                    <td className="px-4 py-3.5 font-bold text-navy">{c.jumlah_order}</td>
+                    <td className="px-4 py-3.5 font-bold text-aqua-deep">
                       {formatRupiah(c.total_belanja)}
                     </td>
                     <td className="px-4 py-3.5 text-right space-x-2 whitespace-nowrap">
@@ -118,7 +118,7 @@ export function AdminCustomersPage() {
                       <button
                         type="button"
                         onClick={() => openDetail(c.id_pelanggan)}
-                        className="inline-flex items-center gap-1 rounded-lg bg-[#0B2B46] px-3 py-1 text-xs font-bold text-white hover:bg-[#0097A7] cursor-pointer"
+                        className="inline-flex items-center gap-1 rounded-lg bg-navy px-3 py-1 text-xs font-bold text-white hover:bg-aqua-deep cursor-pointer"
                       >
                         Detail
                       </button>
@@ -142,14 +142,14 @@ export function AdminCustomersPage() {
                 <>
                   <div className="flex items-start justify-between">
                     <div className="flex items-center gap-3">
-                      <div className="flex h-11 w-11 items-center justify-center rounded-full bg-[#E6F7F8] text-[#0097A7]">
+                      <div className="flex h-11 w-11 items-center justify-center rounded-full bg-sky text-aqua-deep">
                         <User className="h-5 w-5" />
                       </div>
                       <div>
-                        <h3 className="text-lg font-extrabold text-[#0B2B46]">
+                        <h3 className="text-lg font-display font-semibold text-navy">
                           {selectedDetail.nama}
                         </h3>
-                        <p className="text-xs text-slate-500">
+                        <p className="text-xs text-muted">
                           {selectedDetail.email} · {selectedDetail.no_hp}
                         </p>
                       </div>
@@ -157,35 +157,35 @@ export function AdminCustomersPage() {
                     <button
                       type="button"
                       onClick={() => setSelectedDetail(null)}
-                      className="text-slate-400 hover:text-slate-600 cursor-pointer"
+                      className="text-muted hover:text-deep cursor-pointer"
                     >
                       <X className="h-5 w-5" />
                     </button>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-3 rounded-xl bg-[#F4F8FA] p-3.5 text-sm">
+                  <div className="grid grid-cols-2 gap-3 rounded-xl bg-soft p-3.5 text-sm">
                     <div>
-                      <span className="text-xs text-slate-400">Total Order</span>
-                      <div className="font-extrabold text-[#0B2B46]">
+                      <span className="text-xs text-muted">Total Order</span>
+                      <div className="font-bold text-navy">
                         {selectedDetail.jumlah_order}
                       </div>
                     </div>
                     <div>
-                      <span className="text-xs text-slate-400">Total Belanja</span>
-                      <div className="font-extrabold text-[#0097A7]">
+                      <span className="text-xs text-muted">Total Belanja</span>
+                      <div className="font-bold text-aqua-deep">
                         {formatRupiah(selectedDetail.total_belanja)}
                       </div>
                     </div>
                   </div>
 
                   <div className="space-y-2">
-                    <div className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                    <div className="text-xs font-bold uppercase tracking-wider text-muted">
                       Riwayat Order Pelanggan
                     </div>
                     {selectedDetail.orders.length === 0 ? (
-                      <p className="text-sm text-slate-500 py-4 text-center">Belum ada order.</p>
+                      <p className="text-sm text-muted py-4 text-center">Belum ada order.</p>
                     ) : (
-                      <div className="divide-y divide-slate-100 border border-slate-200 rounded-xl">
+                      <div className="divide-y divide-line/70 border border-line rounded-xl">
                         {selectedDetail.orders.map((o) => (
                           <div
                             key={o.id_order}
@@ -194,17 +194,17 @@ export function AdminCustomersPage() {
                             <div>
                               <Link
                                 to={`/admin/order/${o.id_order}`}
-                                className="font-bold text-[#0B2B46] hover:text-[#0097A7]"
+                                className="font-bold text-navy hover:text-aqua-deep"
                               >
                                 {o.kode_order}
                               </Link>
-                              <div className="text-xs text-slate-400">
+                              <div className="text-xs text-muted">
                                 {formatTanggal(o.tgl_masuk)}
                               </div>
                             </div>
                             <div className="flex items-center gap-3">
                               <StatusBadge status={o.status} />
-                              <span className="font-bold text-[#0B2B46]">
+                              <span className="font-bold text-navy">
                                 {formatRupiah(o.total_tagihan)}
                               </span>
                             </div>

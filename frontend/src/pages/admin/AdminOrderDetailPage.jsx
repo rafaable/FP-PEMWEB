@@ -152,17 +152,17 @@ export function AdminOrderDetailPage() {
         <div className="flex items-center gap-3">
           <Link
             to="/admin/order"
-            className="rounded-xl border border-slate-200 bg-white p-2 text-slate-600 hover:text-[#0B2B46]"
+            className="rounded-xl border border-line bg-white p-2 text-deep hover:text-navy"
           >
             <ArrowLeft className="h-4 w-4" />
           </Link>
           <div>
             <div className="flex items-center gap-2.5 flex-wrap">
-              <h2 className="text-2xl font-extrabold text-[#0B2B46]">{order.kode_order}</h2>
+              <h2 className="text-2xl font-display font-semibold text-navy">{order.kode_order}</h2>
               <StatusBadge status={order.status} />
               <PaymentBadge status={order.status_pembayaran} />
             </div>
-            <p className="text-xs text-slate-500 mt-0.5">
+            <p className="text-xs text-muted mt-0.5">
               Masuk: {formatTanggalWaktu(order.tgl_masuk)} · Metode: {order.metode_pengantaran}
             </p>
           </div>
@@ -193,12 +193,12 @@ export function AdminOrderDetailPage() {
       <ErrorBanner message={actionError} />
 
       {/* Action Transition Panel */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs flex flex-wrap items-center justify-between gap-4">
+      <div className="rounded-3xl border border-line/70 bg-white/90 p-5 shadow-card flex flex-wrap items-center justify-between gap-4">
         <div>
-          <div className="text-xs font-bold uppercase tracking-wider text-slate-400">
+          <div className="text-xs font-bold uppercase tracking-wider text-muted">
             Kontrol Alur Status Order
           </div>
-          <div className="text-sm font-bold text-[#0B2B46] mt-0.5">
+          <div className="text-sm font-bold text-navy mt-0.5">
             {order.status === 'Diterima' &&
               'Order baru diterima. Mulai pengerjaan atau batalkan jika diperlukan.'}
             {order.status === 'Diproses' &&
@@ -217,7 +217,7 @@ export function AdminOrderDetailPage() {
                 type="button"
                 disabled={busy}
                 onClick={() => handleStatusTransition('proses')}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-[#0097A7] px-4 py-2.5 text-sm font-bold text-white hover:bg-[#0B2B46] disabled:opacity-50 cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-aqua-deep px-4 py-2.5 text-sm font-bold text-white hover:bg-navy disabled:opacity-50 cursor-pointer"
               >
                 <Play className="h-4 w-4" /> Mulai Proses
               </button>
@@ -248,7 +248,7 @@ export function AdminOrderDetailPage() {
               type="button"
               disabled={busy}
               onClick={() => handleStatusTransition('ambil')}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#0B2B46] px-5 py-2.5 text-sm font-bold text-white hover:bg-[#0097A7] disabled:opacity-50 cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-navy px-5 py-2.5 text-sm font-bold text-white hover:bg-aqua-deep disabled:opacity-50 cursor-pointer"
             >
               <ShoppingBag className="h-4 w-4" /> Catat Diambil
             </button>
@@ -270,20 +270,20 @@ export function AdminOrderDetailPage() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         {/* Left: Data Pelanggan, Rincian & Penimbangan */}
         <div className="lg:col-span-7 space-y-5">
-          <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs space-y-2">
-            <h3 className="text-base font-extrabold text-[#0B2B46]">Data Pelanggan</h3>
+          <div className="rounded-3xl border border-line/70 bg-white/90 p-5 shadow-card space-y-2">
+            <h3 className="text-base font-display font-semibold text-navy">Data Pelanggan</h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm pt-1">
               <div>
-                <span className="text-xs text-slate-400">Nama</span>
-                <div className="font-bold text-[#0B2B46]">{order.pelanggan?.nama}</div>
+                <span className="text-xs text-muted">Nama</span>
+                <div className="font-bold text-navy">{order.pelanggan?.nama}</div>
               </div>
               <div>
-                <span className="text-xs text-slate-400">No. WhatsApp</span>
-                <div className="font-semibold text-[#0B2B46]">{order.pelanggan?.no_hp}</div>
+                <span className="text-xs text-muted">No. WhatsApp</span>
+                <div className="font-semibold text-navy">{order.pelanggan?.no_hp}</div>
               </div>
               <div className="sm:col-span-2">
-                <span className="text-xs text-slate-400">Alamat / Pengantaran</span>
-                <div className="text-slate-600">
+                <span className="text-xs text-muted">Alamat / Pengantaran</span>
+                <div className="text-deep">
                   {order.alamat_jemput || order.pelanggan?.alamat || 'Antar langsung di outlet'}
                 </div>
               </div>
@@ -292,43 +292,43 @@ export function AdminOrderDetailPage() {
 
           <form
             onSubmit={handleSaveWeights}
-            className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs space-y-4"
+            className="rounded-3xl border border-line/70 bg-white/90 p-5 shadow-card space-y-4"
           >
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <Scale className="h-4.5 w-4.5 text-[#0097A7]" />
-                <h3 className="text-base font-extrabold text-[#0B2B46]">
+                <Scale className="h-4.5 w-4.5 text-aqua-deep" />
+                <h3 className="text-base font-display font-semibold text-navy">
                   Rincian Layanan & Penimbangan Aktual
                 </h3>
               </div>
               {hasKiloan && (
-                <span className="text-xs font-semibold text-slate-500">Maks 50 kg total</span>
+                <span className="text-xs font-semibold text-muted">Maks 50 kg total</span>
               )}
             </div>
 
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="bg-[#0B2B46] text-left text-white">
+                  <tr className="bg-navy text-left text-white">
                     <th className="rounded-l-lg px-3 py-2 font-semibold">Layanan</th>
                     <th className="px-3 py-2 font-semibold">Order Awal</th>
                     <th className="px-3 py-2 font-semibold">Berat Aktual</th>
                     <th className="rounded-r-lg px-3 py-2 text-right font-semibold">Subtotal</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-line/70">
                   {order.detail_orders.map((d) => (
                     <tr key={d.id_detail}>
-                      <td className="px-3 py-3 font-bold text-[#0B2B46]">
+                      <td className="px-3 py-3 font-bold text-navy">
                         {d.layanan?.nama_layanan}{' '}
-                        <span className="text-xs font-semibold text-[#0097A7]">
+                        <span className="text-xs font-semibold text-aqua-deep">
                           ({d.layanan?.paket})
                         </span>
-                        <div className="text-[11px] font-normal text-slate-400">
+                        <div className="text-[11px] font-normal text-muted">
                           {formatRupiah(d.harga_satuan_saat_order)} / {d.layanan?.satuan}
                         </div>
                       </td>
-                      <td className="px-3 py-3 text-slate-600">
+                      <td className="px-3 py-3 text-deep">
                         {d.jumlah} {d.layanan?.satuan}
                       </td>
                       <td className="px-3 py-3">
@@ -343,17 +343,17 @@ export function AdminOrderDetailPage() {
                               onChange={(e) =>
                                 setWeights((prev) => ({ ...prev, [d.id_detail]: e.target.value }))
                               }
-                              className="w-20 rounded-lg border border-slate-300 px-2 py-1 text-sm font-bold text-[#0B2B46]"
+                              className="w-20 rounded-lg border border-line px-2 py-1 text-sm font-bold text-navy"
                             />
-                            <span className="text-xs text-slate-500">kg</span>
+                            <span className="text-xs text-muted">kg</span>
                           </div>
                         ) : d.layanan?.tipe_layanan === 'Kiloan' ? (
                           <span>{d.berat_aktual ?? d.jumlah} kg</span>
                         ) : (
-                          <span className="text-slate-400">—</span>
+                          <span className="text-muted">—</span>
                         )}
                       </td>
-                      <td className="px-3 py-3 text-right font-bold text-[#0B2B46]">
+                      <td className="px-3 py-3 text-right font-bold text-navy">
                         {formatRupiah(d.subtotal)}
                       </td>
                     </tr>
@@ -363,9 +363,9 @@ export function AdminOrderDetailPage() {
             </div>
 
             {canEditDetails && (
-              <div className="space-y-3 pt-2 border-t border-slate-100">
+              <div className="space-y-3 pt-2 border-t border-line/60">
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">
+                  <label className="block text-xs font-bold uppercase tracking-wider text-muted mb-1">
                     Catatan Order
                   </label>
                   <input
@@ -373,13 +373,13 @@ export function AdminOrderDetailPage() {
                     value={catatan}
                     onChange={(e) => setCatatan(e.target.value)}
                     placeholder="Tambahkan catatan penimbangan / pengerjaan..."
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm focus:border-[#0097A7] focus:bg-white focus:outline-none"
+                    className="w-full rounded-xl border border-line bg-soft px-3 py-2 text-sm focus:border-aqua-deep focus:bg-white focus:outline-none"
                   />
                 </div>
                 <button
                   type="submit"
                   disabled={busy}
-                  className="rounded-xl bg-[#0B2B46] px-4 py-2 text-xs font-bold text-white hover:bg-[#0097A7] disabled:opacity-50 cursor-pointer"
+                  className="rounded-xl bg-navy px-4 py-2 text-xs font-bold text-white hover:bg-aqua-deep disabled:opacity-50 cursor-pointer"
                 >
                   Simpan Penimbangan & Catatan
                 </button>
@@ -388,25 +388,25 @@ export function AdminOrderDetailPage() {
           </form>
 
           {/* Riwayat Log_Status */}
-          <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs space-y-3">
-            <h3 className="text-base font-extrabold text-[#0B2B46]">Riwayat Log Status</h3>
+          <div className="rounded-3xl border border-line/70 bg-white/90 p-5 shadow-card space-y-3">
+            <h3 className="text-base font-display font-semibold text-navy">Riwayat Log Status</h3>
             <div className="space-y-2.5">
               {order.log_statuses.map((log) => (
                 <div
                   key={log.id_log}
-                  className="flex items-start justify-between gap-3 rounded-xl bg-[#F4F8FA] p-3 text-xs"
+                  className="flex items-start justify-between gap-3 rounded-xl bg-soft p-3 text-xs"
                 >
                   <div>
-                    <div className="font-extrabold text-[#0B2B46]">
+                    <div className="font-bold text-navy">
                       {log.status_lama === '-' ? 'Order Masuk' : log.status_lama} →{' '}
-                      <span className="text-[#0097A7]">{log.status_baru}</span>
+                      <span className="text-aqua-deep">{log.status_baru}</span>
                     </div>
-                    {log.keterangan && <div className="text-slate-600 mt-0.5">{log.keterangan}</div>}
-                    <div className="text-slate-400 mt-1">
+                    {log.keterangan && <div className="text-deep mt-0.5">{log.keterangan}</div>}
+                    <div className="text-muted mt-1">
                       Oleh: {log.karyawan?.nama || 'Pelanggan'}
                     </div>
                   </div>
-                  <div className="text-right text-slate-500 shrink-0">
+                  <div className="text-right text-muted shrink-0">
                     {formatTanggalWaktu(log.waktu_ubah)}
                   </div>
                 </div>
@@ -417,22 +417,22 @@ export function AdminOrderDetailPage() {
 
         {/* Right: Pembayaran & Ringkasan Tagihan */}
         <div className="lg:col-span-5 space-y-5">
-          <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs space-y-3">
-            <h3 className="text-base font-extrabold text-[#0B2B46]">Ringkasan Tagihan</h3>
+          <div className="rounded-3xl border border-line/70 bg-white/90 p-5 shadow-card space-y-3">
+            <h3 className="text-base font-display font-semibold text-navy">Ringkasan Tagihan</h3>
             <div className="space-y-2 text-sm">
               <div className="flex justify-between">
-                <span className="text-slate-500">Subtotal Layanan</span>
+                <span className="text-muted">Subtotal Layanan</span>
                 <span className="font-semibold">{formatRupiah(order.subtotal)}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-slate-500">
+                <span className="text-muted">
                   Denda Keterlambatan ({order.hari_terlambat} hari)
                 </span>
                 <span className={`font-semibold ${order.denda > 0 ? 'text-rose-600' : ''}`}>
                   {formatRupiah(order.denda)}
                 </span>
               </div>
-              <div className="flex justify-between rounded-xl bg-[#E6F7F8] px-3 py-2 font-extrabold text-[#0B2B46]">
+              <div className="flex justify-between rounded-xl bg-sky px-3 py-2 font-bold text-navy">
                 <span>Total Tagihan</span>
                 <span>{formatRupiah(order.total_tagihan)}</span>
               </div>
@@ -440,27 +440,27 @@ export function AdminOrderDetailPage() {
                 <span>Sudah Dibayar</span>
                 <span>{formatRupiah(order.total_dibayar)}</span>
               </div>
-              <div className="flex justify-between text-base font-extrabold text-[#0097A7] border-t border-slate-100 pt-2">
+              <div className="flex justify-between text-base font-bold text-aqua-deep border-t border-line/60 pt-2">
                 <span>Sisa Pembayaran</span>
                 <span>{formatRupiah(order.sisa_pembayaran)}</span>
               </div>
             </div>
 
             {order.pembayarans.length > 0 && (
-              <div className="pt-3 border-t border-slate-100 space-y-2">
-                <div className="text-xs font-bold uppercase tracking-wider text-slate-400">
+              <div className="pt-3 border-t border-line/60 space-y-2">
+                <div className="text-xs font-bold uppercase tracking-wider text-muted">
                   Riwayat Pembayaran
                 </div>
                 {order.pembayarans.map((p) => (
                   <div
                     key={p.id_pembayaran}
-                    className="flex items-center justify-between rounded-xl bg-slate-50 px-3 py-2 text-xs"
+                    className="flex items-center justify-between rounded-xl bg-soft px-3 py-2 text-xs"
                   >
                     <div>
-                      <div className="font-bold text-[#0B2B46]">{p.metode}</div>
-                      <div className="text-slate-400">{formatTanggalWaktu(p.tgl_bayar)}</div>
+                      <div className="font-bold text-navy">{p.metode}</div>
+                      <div className="text-muted">{formatTanggalWaktu(p.tgl_bayar)}</div>
                     </div>
-                    <div className="font-extrabold text-emerald-700">
+                    <div className="font-bold text-emerald-700">
                       {formatRupiah(p.jumlah_bayar)}
                     </div>
                   </div>
@@ -472,15 +472,15 @@ export function AdminOrderDetailPage() {
           {order.status !== 'Dibatalkan' && order.sisa_pembayaran > 0 && (
             <form
               onSubmit={handleRecordPayment}
-              className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs space-y-3.5"
+              className="rounded-3xl border border-line/70 bg-white/90 p-5 shadow-card space-y-3.5"
             >
-              <div className="flex items-center gap-2 text-base font-extrabold text-[#0B2B46]">
-                <CreditCard className="h-4.5 w-4.5 text-[#0097A7]" />
+              <div className="flex items-center gap-2 text-base font-bold text-navy">
+                <CreditCard className="h-4.5 w-4.5 text-aqua-deep" />
                 Catat Pembayaran
               </div>
 
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+                <label className="block text-xs font-bold uppercase tracking-wider text-muted mb-1.5">
                   Metode Pembayaran
                 </label>
                 <div className="grid grid-cols-3 gap-2">
@@ -491,8 +491,8 @@ export function AdminOrderDetailPage() {
                       onClick={() => setPayMetode(m)}
                       className={`rounded-xl border py-2 text-xs font-bold cursor-pointer ${
                         payMetode === m
-                          ? 'border-[#0B2B46] bg-[#0B2B46] text-white'
-                          : 'border-slate-200 bg-slate-50 text-slate-600'
+                          ? 'border-navy bg-navy text-white'
+                          : 'border-line bg-soft text-deep'
                       }`}
                     >
                       {m}
@@ -502,7 +502,7 @@ export function AdminOrderDetailPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">
+                <label className="block text-xs font-bold uppercase tracking-wider text-muted mb-1">
                   Jumlah Bayar (Rp)
                 </label>
                 <input
@@ -512,14 +512,14 @@ export function AdminOrderDetailPage() {
                   max={order.sisa_pembayaran}
                   value={payJumlah}
                   onChange={(e) => setPayJumlah(e.target.value)}
-                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-bold text-[#0B2B46] focus:border-[#0097A7] focus:outline-none"
+                  className="w-full rounded-xl border border-line px-3 py-2 text-sm font-bold text-navy focus:border-aqua-deep focus:outline-none"
                 />
-                <div className="mt-1 flex justify-between text-[11px] text-slate-400">
+                <div className="mt-1 flex justify-between text-[11px] text-muted">
                   <span>Bisa bayar sebagian (DP) atau lunas</span>
                   <button
                     type="button"
                     onClick={() => setPayJumlah(String(order.sisa_pembayaran))}
-                    className="font-bold text-[#0097A7] hover:underline cursor-pointer"
+                    className="font-bold text-aqua-deep hover:underline cursor-pointer"
                   >
                     Isi Lunas ({formatRupiah(order.sisa_pembayaran)})
                   </button>
@@ -527,7 +527,7 @@ export function AdminOrderDetailPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">
+                <label className="block text-xs font-bold uppercase tracking-wider text-muted mb-1">
                   Catatan (Opsional)
                 </label>
                 <input
@@ -535,14 +535,14 @@ export function AdminOrderDetailPage() {
                   value={payCatatan}
                   onChange={(e) => setPayCatatan(e.target.value)}
                   placeholder="Misal: DP awal / Pelunasan"
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm focus:border-[#0097A7] focus:bg-white focus:outline-none"
+                  className="w-full rounded-xl border border-line bg-soft px-3 py-2 text-sm focus:border-aqua-deep focus:bg-white focus:outline-none"
                 />
               </div>
 
               <button
                 type="submit"
                 disabled={busy}
-                className="w-full rounded-xl bg-[#FACC15] py-2.5 text-sm font-extrabold text-[#0B2B46] hover:bg-yellow-300 disabled:opacity-50 cursor-pointer"
+                className="w-full rounded-xl bg-sun py-2.5 text-sm font-bold text-navy hover:bg-sun-deep disabled:opacity-50 cursor-pointer"
               >
                 {busy ? 'Menyimpan...' : 'Simpan Pembayaran'}
               </button>

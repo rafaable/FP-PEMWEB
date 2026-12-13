@@ -1,23 +1,47 @@
-export function BuihLogo({ light = false, subtitle = '' }) {
+export function BuihLogo({ light = false, subtitle = '', className = '' }) {
+  if (!light) {
+    return (
+      <img
+        src="/images/logo-buih.png"
+        alt="BUIH Laundry"
+        className={`h-14 w-auto mix-blend-multiply ${className}`}
+      />
+    );
+  }
+
   return (
-    <div className="inline-flex items-center gap-2.5 select-none">
-      <div className="relative flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-[#06B6D4] to-[#0097A7] text-white shadow-sm">
-        <svg viewBox="0 0 36 36" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="2.4">
-          <path d="M18 8a3 3 0 1 1 2.8 4H18v2.5" strokeLinecap="round" />
-          <path d="M18 14.5 6.5 22.5A2.5 2.5 0 0 0 8 27h20a2.5 2.5 0 0 0 1.5-4.5L18 14.5Z" strokeLinejoin="round" />
-          <circle cx="28" cy="9" r="2.2" fill="#FACC15" stroke="none" />
+    <span className="inline-flex select-none items-center gap-2.5">
+      <span className="relative flex h-10 w-10 items-center justify-center rounded-[14px] bg-white/10 text-white shadow-sm ring-1 ring-white/20">
+        <svg
+          viewBox="0 0 40 40"
+          className="h-6 w-6"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
+          <rect x="6" y="10.5" width="28" height="23" rx="7.5" />
+          <path d="M6 17h28" />
+          <circle cx="20" cy="26" r="6.4" />
+          <path d="M15 26c1.7-1.7 3.3-1.7 5 0s3.3 1.7 5 0" />
+          <circle cx="14.5" cy="14" r="1.1" fill="currentColor" stroke="none" />
+          <circle cx="19" cy="14" r="1.1" fill="currentColor" stroke="none" />
+          <circle cx="29" cy="7.5" r="3" fill="#28C4BD" stroke="none" />
+          <circle cx="33.5" cy="12.5" r="1.7" fill="#28C4BD" stroke="none" />
         </svg>
-      </div>
-      <div className="leading-tight">
-        <div className={`text-xl font-extrabold tracking-tight ${light ? 'text-white' : 'text-[#0B2B46]'}`}>
+      </span>
+      <span className="leading-none">
+        <span className="block font-display text-[24px] font-semibold leading-none tracking-tight text-white">
           BUIH
-        </div>
+        </span>
         {subtitle && (
-          <div className={`text-[11px] font-medium ${light ? 'text-cyan-200' : 'text-slate-500'}`}>
+          <span className="mt-1 block text-[9px] font-semibold uppercase tracking-[0.18em] text-aqua">
             {subtitle}
-          </div>
+          </span>
         )}
-      </div>
-    </div>
+      </span>
+    </span>
   );
 }

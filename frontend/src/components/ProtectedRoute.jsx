@@ -8,7 +8,7 @@ export function ProtectedRoute({ allowedRole, children }) {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#F4F8FA]">
+      <div className="min-h-screen flex items-center justify-center bg-[#FAFCFE]">
         <LoadingSpinner label="Memeriksa sesi login..." />
       </div>
     );

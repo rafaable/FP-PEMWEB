@@ -2,8 +2,8 @@ import { AlertCircle, Inbox, Loader2 } from 'lucide-react';
 
 export function LoadingSpinner({ label = 'Memuat data...' }) {
   return (
-    <div className="flex flex-col items-center justify-center py-14 text-slate-500">
-      <Loader2 className="h-8 w-8 animate-spin text-[#0097A7]" />
+    <div className="flex flex-col items-center justify-center py-14 text-muted">
+      <Loader2 className="h-8 w-8 animate-spin text-aqua-deep" />
       <p className="mt-3 text-sm font-medium">{label}</p>
     </div>
   );
@@ -11,12 +11,12 @@ export function LoadingSpinner({ label = 'Memuat data...' }) {
 
 export function EmptyState({ title = 'Belum ada data', description = 'Data yang Anda cari belum tersedia.', action }) {
   return (
-    <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-slate-300 bg-white/70 px-6 py-12 text-center">
-      <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[#E6F7F8] text-[#0097A7]">
+    <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-line bg-white/70 px-6 py-12 text-center">
+      <div className="flex h-12 w-12 items-center justify-center rounded-full bg-sky text-aqua-deep">
         <Inbox className="h-6 w-6" />
       </div>
-      <h3 className="mt-3 text-base font-bold text-[#0B2B46]">{title}</h3>
-      <p className="mt-1 max-w-md text-sm text-slate-500">{description}</p>
+      <h3 className="mt-3 text-base font-bold text-navy">{title}</h3>
+      <p className="mt-1 max-w-md text-sm text-muted">{description}</p>
       {action && <div className="mt-4">{action}</div>}
     </div>
   );

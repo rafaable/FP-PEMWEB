@@ -157,8 +157,8 @@ export function AdminWalkinOrderPage() {
   return (
     <div className="mx-auto max-w-5xl space-y-6">
       <div>
-        <h2 className="text-2xl font-extrabold text-[#0B2B46]">Buat Order Walk-in</h2>
-        <p className="text-sm text-slate-500">
+        <h2 className="text-2xl font-display font-semibold text-navy">Buat Order Walk-in</h2>
+        <p className="text-sm text-muted">
           Catat order langsung di outlet atas nama pelanggan terdaftar maupun pelanggan baru.
         </p>
       </div>
@@ -168,15 +168,15 @@ export function AdminWalkinOrderPage() {
       <form onSubmit={handleSubmit} className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         <div className="lg:col-span-7 space-y-5">
           {/* Customer Selection */}
-          <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs space-y-4">
+          <div className="rounded-3xl border border-line/70 bg-white/90 p-5 shadow-card space-y-4">
             <div className="flex items-center justify-between">
-              <h3 className="text-base font-extrabold text-[#0B2B46]">1. Data Pelanggan</h3>
-              <div className="inline-flex rounded-xl bg-slate-100 p-1">
+              <h3 className="text-base font-display font-semibold text-navy">1. Data Pelanggan</h3>
+              <div className="inline-flex rounded-xl bg-sky p-1">
                 <button
                   type="button"
                   onClick={() => setCustomerMode('existing')}
                   className={`rounded-lg px-3 py-1 text-xs font-bold cursor-pointer ${
-                    customerMode === 'existing' ? 'bg-[#0B2B46] text-white' : 'text-slate-600'
+                    customerMode === 'existing' ? 'bg-navy text-white' : 'text-deep'
                   }`}
                 >
                   Pelanggan Terdaftar
@@ -185,7 +185,7 @@ export function AdminWalkinOrderPage() {
                   type="button"
                   onClick={() => setCustomerMode('new')}
                   className={`rounded-lg px-3 py-1 text-xs font-bold cursor-pointer ${
-                    customerMode === 'new' ? 'bg-[#0B2B46] text-white' : 'text-slate-600'
+                    customerMode === 'new' ? 'bg-navy text-white' : 'text-deep'
                   }`}
                 >
                   Pelanggan Baru
@@ -197,7 +197,7 @@ export function AdminWalkinOrderPage() {
               <select
                 value={selectedPelangganId}
                 onChange={(e) => setSelectedPelangganId(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm font-semibold text-[#0B2B46] focus:border-[#0097A7] focus:outline-none"
+                className="w-full rounded-xl border border-line bg-soft px-3 py-2.5 text-sm font-semibold text-navy focus:border-aqua-deep focus:outline-none"
               >
                 {customers.map((c) => (
                   <option key={c.id_pelanggan} value={c.id_pelanggan}>
@@ -213,7 +213,7 @@ export function AdminWalkinOrderPage() {
                   placeholder="Nama pelanggan *"
                   value={newCustomer.nama}
                   onChange={(e) => setNewCustomer({ ...newCustomer, nama: e.target.value })}
-                  className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm focus:border-[#0097A7] focus:outline-none"
+                  className="rounded-xl border border-line bg-soft px-3 py-2 text-sm focus:border-aqua-deep focus:outline-none"
                 />
                 <input
                   type="tel"
@@ -221,34 +221,34 @@ export function AdminWalkinOrderPage() {
                   placeholder="No. WhatsApp *"
                   value={newCustomer.no_hp}
                   onChange={(e) => setNewCustomer({ ...newCustomer, no_hp: e.target.value })}
-                  className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm focus:border-[#0097A7] focus:outline-none"
+                  className="rounded-xl border border-line bg-soft px-3 py-2 text-sm focus:border-aqua-deep focus:outline-none"
                 />
                 <input
                   type="email"
                   placeholder="Email (opsional)"
                   value={newCustomer.email}
                   onChange={(e) => setNewCustomer({ ...newCustomer, email: e.target.value })}
-                  className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm focus:border-[#0097A7] focus:outline-none"
+                  className="rounded-xl border border-line bg-soft px-3 py-2 text-sm focus:border-aqua-deep focus:outline-none"
                 />
                 <input
                   type="text"
                   placeholder="Alamat (opsional)"
                   value={newCustomer.alamat}
                   onChange={(e) => setNewCustomer({ ...newCustomer, alamat: e.target.value })}
-                  className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm focus:border-[#0097A7] focus:outline-none"
+                  className="rounded-xl border border-line bg-soft px-3 py-2 text-sm focus:border-aqua-deep focus:outline-none"
                 />
               </div>
             )}
           </div>
 
           {/* Add Service Item */}
-          <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs space-y-4">
-            <h3 className="text-base font-extrabold text-[#0B2B46]">2. Tambah Layanan</h3>
+          <div className="rounded-3xl border border-line/70 bg-white/90 p-5 shadow-card space-y-4">
+            <h3 className="text-base font-display font-semibold text-navy">2. Tambah Layanan</h3>
             <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
               <select
                 value={selectedLayananId}
                 onChange={(e) => setSelectedLayananId(e.target.value)}
-                className="sm:col-span-7 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm font-semibold text-[#0B2B46]"
+                className="sm:col-span-7 rounded-xl border border-line bg-soft px-3 py-2.5 text-sm font-semibold text-navy"
               >
                 {services.map((s) => (
                   <option key={s.id_layanan} value={s.id_layanan}>
@@ -262,12 +262,12 @@ export function AdminWalkinOrderPage() {
                 min="0.5"
                 value={qtyInput}
                 onChange={(e) => setQtyInput(e.target.value)}
-                className="sm:col-span-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm font-bold text-[#0B2B46]"
+                className="sm:col-span-2 rounded-xl border border-line bg-soft px-3 py-2.5 text-sm font-bold text-navy"
               />
               <button
                 type="button"
                 onClick={handleAddItem}
-                className="sm:col-span-3 inline-flex items-center justify-center gap-1 rounded-xl bg-[#0097A7] px-3 py-2.5 text-xs font-bold text-white hover:bg-[#0B2B46] cursor-pointer"
+                className="sm:col-span-3 inline-flex items-center justify-center gap-1 rounded-xl bg-aqua-deep px-3 py-2.5 text-xs font-bold text-white hover:bg-navy cursor-pointer"
               >
                 <Plus className="h-4 w-4" /> Tambah
               </button>
@@ -284,23 +284,23 @@ export function AdminWalkinOrderPage() {
               <div className="overflow-x-auto pt-2">
                 <table className="w-full text-sm">
                   <thead>
-                    <tr className="bg-[#0B2B46] text-left text-white">
+                    <tr className="bg-navy text-left text-white">
                       <th className="rounded-l-lg px-3 py-2 font-semibold">Layanan</th>
                       <th className="px-3 py-2 font-semibold">Qty</th>
                       <th className="px-3 py-2 font-semibold">Subtotal</th>
                       <th className="rounded-r-lg px-3 py-2 text-right">Hapus</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100">
+                  <tbody className="divide-y divide-line/70">
                     {cart.map((item) => (
                       <tr key={item.layanan.id_layanan}>
-                        <td className="px-3 py-2.5 font-bold text-[#0B2B46]">
+                        <td className="px-3 py-2.5 font-bold text-navy">
                           {item.layanan.nama_layanan} ({item.layanan.paket})
                         </td>
                         <td className="px-3 py-2.5">
                           {item.jumlah} {item.layanan.satuan}
                         </td>
-                        <td className="px-3 py-2.5 font-bold text-[#0097A7]">
+                        <td className="px-3 py-2.5 font-bold text-aqua-deep">
                           {formatRupiah(item.jumlah * item.layanan.harga_satuan)}
                         </td>
                         <td className="px-3 py-2.5 text-right">
@@ -326,17 +326,17 @@ export function AdminWalkinOrderPage() {
         </div>
 
         {/* Right: Payment & Submit */}
-        <div className="lg:col-span-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs space-y-4">
-          <h3 className="text-base font-extrabold text-[#0B2B46]">3. Ringkasan & Pembayaran Awal</h3>
+        <div className="lg:col-span-5 rounded-3xl border border-line/70 bg-white/90 p-5 shadow-card space-y-4">
+          <h3 className="text-base font-display font-semibold text-navy">3. Ringkasan & Pembayaran Awal</h3>
 
           <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">
+            <label className="block text-xs font-bold uppercase tracking-wider text-muted mb-1">
               Metode Pengantaran
             </label>
             <select
               value={metodePengantaran}
               onChange={(e) => setMetodePengantaran(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-semibold"
+              className="w-full rounded-xl border border-line bg-soft px-3 py-2 text-sm font-semibold"
             >
               <option value="Antar di Tempat">Antar di Tempat</option>
               <option value="Antar-Jemput">Antar-Jemput</option>
@@ -344,7 +344,7 @@ export function AdminWalkinOrderPage() {
           </div>
 
           <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">
+            <label className="block text-xs font-bold uppercase tracking-wider text-muted mb-1">
               Catatan
             </label>
             <textarea
@@ -352,22 +352,22 @@ export function AdminWalkinOrderPage() {
               value={catatan}
               onChange={(e) => setCatatan(e.target.value)}
               placeholder="Catatan khusus cucian..."
-              className="w-full rounded-xl border border-slate-200 bg-slate-50 p-2.5 text-sm"
+              className="w-full rounded-xl border border-line bg-soft p-2.5 text-sm"
             />
           </div>
 
-          <div className="rounded-xl bg-[#E6F7F8] p-3.5 space-y-1">
-            <div className="flex justify-between text-xs text-slate-600">
+          <div className="rounded-xl bg-sky p-3.5 space-y-1">
+            <div className="flex justify-between text-xs text-deep">
               <span>Total Kiloan</span>
               <span className="font-bold">{totalKiloan} / 50 kg</span>
             </div>
-            <div className="flex justify-between text-base font-extrabold text-[#0B2B46]">
+            <div className="flex justify-between text-base font-bold text-navy">
               <span>Total Harga</span>
-              <span className="text-[#0097A7]">{formatRupiah(totalHarga)}</span>
+              <span className="text-aqua-deep">{formatRupiah(totalHarga)}</span>
             </div>
           </div>
 
-          <label className="flex items-center gap-2 text-sm font-semibold text-[#0B2B46] cursor-pointer">
+          <label className="flex items-center gap-2 text-sm font-semibold text-navy cursor-pointer">
             <input
               type="checkbox"
               checked={payNow}
@@ -375,7 +375,7 @@ export function AdminWalkinOrderPage() {
                 setPayNow(e.target.checked);
                 if (e.target.checked && !payAmount) setPayAmount(String(totalHarga));
               }}
-              className="rounded border-slate-300"
+              className="rounded border-line"
             />
             Catat pembayaran awal (DP / Lunas)
           </label>
@@ -385,7 +385,7 @@ export function AdminWalkinOrderPage() {
               <select
                 value={payMetode}
                 onChange={(e) => setPayMetode(e.target.value)}
-                className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-semibold"
+                className="rounded-xl border border-line bg-soft px-3 py-2 text-sm font-semibold"
               >
                 <option value="Tunai">Tunai</option>
                 <option value="QRIS">QRIS</option>
@@ -398,7 +398,7 @@ export function AdminWalkinOrderPage() {
                 value={payAmount}
                 onChange={(e) => setPayAmount(e.target.value)}
                 placeholder="Nominal Rp"
-                className="rounded-xl border border-slate-200 px-3 py-2 text-sm font-bold"
+                className="rounded-xl border border-line px-3 py-2 text-sm font-bold"
               />
             </div>
           )}
@@ -406,7 +406,7 @@ export function AdminWalkinOrderPage() {
           <button
             type="submit"
             disabled={submitting || cart.length === 0 || totalKiloan > 50}
-            className="w-full rounded-xl bg-[#FACC15] py-3 text-sm font-extrabold text-[#0B2B46] hover:bg-yellow-300 disabled:opacity-50 cursor-pointer"
+            className="w-full rounded-xl bg-sun py-3 text-sm font-bold text-navy hover:bg-sun-deep disabled:opacity-50 cursor-pointer"
           >
             {submitting ? 'Menyimpan...' : 'Simpan Order Walk-in'}
           </button>

@@ -41,24 +41,24 @@ export function formatWhatsAppUrl(phone, text = '') {
 
 export const STATUS_STYLES = {
   Diterima: {
-    bg: 'bg-sky-100 text-sky-800 border-sky-200',
-    dot: 'bg-sky-500',
-    cardBorder: 'border-t-4 border-t-[#0B2B46]',
+    bg: 'bg-[#cfe6fb]/60 text-navy border-[#cfe6fb]',
+    dot: 'bg-navy',
+    cardBorder: 'border-t-4 border-t-navy',
   },
   Diproses: {
-    bg: 'bg-amber-100 text-amber-800 border-amber-200',
-    dot: 'bg-amber-500',
-    cardBorder: 'border-t-4 border-t-[#0097A7]',
+    bg: 'bg-aqua/15 text-aqua-deep border-aqua/30',
+    dot: 'bg-aqua',
+    cardBorder: 'border-t-4 border-t-aqua',
   },
   Selesai: {
-    bg: 'bg-emerald-100 text-emerald-800 border-emerald-200',
-    dot: 'bg-emerald-500',
-    cardBorder: 'border-t-4 border-t-[#FACC15]',
+    bg: 'bg-sun/25 text-[#8a5a00] border-sun/50',
+    dot: 'bg-sun-deep',
+    cardBorder: 'border-t-4 border-t-sun',
   },
   Diambil: {
-    bg: 'bg-slate-100 text-slate-700 border-slate-200',
-    dot: 'bg-slate-500',
-    cardBorder: 'border-t-4 border-t-slate-400',
+    bg: 'bg-emerald-100 text-emerald-800 border-emerald-200',
+    dot: 'bg-emerald-500',
+    cardBorder: 'border-t-4 border-t-emerald-500',
   },
   Dibatalkan: {
     bg: 'bg-rose-100 text-rose-700 border-rose-200',
@@ -71,6 +71,23 @@ export const PAYMENT_STYLES = {
   Lunas: 'bg-emerald-100 text-emerald-800 border-emerald-200',
   Sebagian: 'bg-amber-100 text-amber-800 border-amber-200',
   'Belum Bayar': 'bg-rose-100 text-rose-700 border-rose-200',
-  Dibatalkan: 'bg-slate-100 text-slate-600 border-slate-200',
+  Dibatalkan: 'bg-sky text-deep border-line',
   Dikembalikan: 'bg-purple-100 text-purple-800 border-purple-200',
 };
+
+export function getGreeting(date = new Date()) {
+  const h = date.getHours();
+  if (h < 11) return 'pagi';
+  if (h < 15) return 'siang';
+  if (h < 18) return 'sore';
+  return 'malam';
+}
+
+export function formatTanggalLengkap(date = new Date()) {
+  return new Intl.DateTimeFormat('id-ID', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  }).format(date);
+}

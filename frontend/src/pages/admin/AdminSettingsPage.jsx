@@ -56,8 +56,8 @@ export function AdminSettingsPage() {
     <div className="mx-auto max-w-3xl space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h2 className="text-2xl font-extrabold text-[#0B2B46]">Pengaturan Sistem</h2>
-          <p className="text-sm text-slate-500">
+          <h2 className="text-2xl font-display font-semibold text-navy">Pengaturan Sistem</h2>
+          <p className="text-sm text-muted">
             Atur batas pengambilan, denda keterlambatan, informasi outlet, dan template WhatsApp.
           </p>
         </div>
@@ -83,13 +83,13 @@ export function AdminSettingsPage() {
       )}
 
       <form onSubmit={handleSubmit} className="space-y-5">
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs space-y-4">
-          <h3 className="text-base font-extrabold text-[#0B2B46]">
+        <div className="rounded-3xl border border-line/70 bg-white/90 p-5 shadow-card space-y-4">
+          <h3 className="text-base font-display font-semibold text-navy">
             Aturan Pengambilan & Denda
           </h3>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
-              <label className="block text-xs font-bold uppercase text-slate-500 mb-1">
+              <label className="block text-xs font-bold uppercase text-muted mb-1">
                 Batas Pengambilan (Hari)
               </label>
               <input
@@ -99,11 +99,11 @@ export function AdminSettingsPage() {
                 onChange={(e) =>
                   setForm({ ...form, batas_pengambilan_hari: Number(e.target.value) })
                 }
-                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-bold"
+                className="w-full rounded-xl border border-line px-3 py-2 text-sm font-bold"
               />
             </div>
             <div>
-              <label className="block text-xs font-bold uppercase text-slate-500 mb-1">
+              <label className="block text-xs font-bold uppercase text-muted mb-1">
                 Denda per Hari (Rp)
               </label>
               <input
@@ -111,11 +111,11 @@ export function AdminSettingsPage() {
                 min="0"
                 value={form.denda_per_hari}
                 onChange={(e) => setForm({ ...form, denda_per_hari: Number(e.target.value) })}
-                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-bold"
+                className="w-full rounded-xl border border-line px-3 py-2 text-sm font-bold"
               />
             </div>
             <div>
-              <label className="block text-xs font-bold uppercase text-slate-500 mb-1">
+              <label className="block text-xs font-bold uppercase text-muted mb-1">
                 Maksimal Denda (% Subtotal)
               </label>
               <input
@@ -124,84 +124,84 @@ export function AdminSettingsPage() {
                 max="100"
                 value={form.maks_denda_persen}
                 onChange={(e) => setForm({ ...form, maks_denda_persen: Number(e.target.value) })}
-                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-bold"
+                className="w-full rounded-xl border border-line px-3 py-2 text-sm font-bold"
               />
             </div>
           </div>
         </div>
 
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs space-y-4">
-          <h3 className="text-base font-extrabold text-[#0B2B46]">Informasi Laundry</h3>
+        <div className="rounded-3xl border border-line/70 bg-white/90 p-5 shadow-card space-y-4">
+          <h3 className="text-base font-display font-semibold text-navy">Informasi Laundry</h3>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-bold uppercase text-slate-500 mb-1">
+              <label className="block text-xs font-bold uppercase text-muted mb-1">
                 Nama Laundry
               </label>
               <input
                 type="text"
                 value={form.nama_laundry}
                 onChange={(e) => setForm({ ...form, nama_laundry: e.target.value })}
-                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
+                className="w-full rounded-xl border border-line px-3 py-2 text-sm"
               />
             </div>
             <div>
-              <label className="block text-xs font-bold uppercase text-slate-500 mb-1">
+              <label className="block text-xs font-bold uppercase text-muted mb-1">
                 Nomor WhatsApp Outlet
               </label>
               <input
                 type="text"
                 value={form.no_whatsapp}
                 onChange={(e) => setForm({ ...form, no_whatsapp: e.target.value })}
-                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
+                className="w-full rounded-xl border border-line px-3 py-2 text-sm"
               />
             </div>
             <div className="sm:col-span-2">
-              <label className="block text-xs font-bold uppercase text-slate-500 mb-1">
+              <label className="block text-xs font-bold uppercase text-muted mb-1">
                 Alamat Lengkap
               </label>
               <input
                 type="text"
                 value={form.alamat}
                 onChange={(e) => setForm({ ...form, alamat: e.target.value })}
-                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
+                className="w-full rounded-xl border border-line px-3 py-2 text-sm"
               />
             </div>
             <div className="sm:col-span-2">
-              <label className="block text-xs font-bold uppercase text-slate-500 mb-1">
+              <label className="block text-xs font-bold uppercase text-muted mb-1">
                 Jam Operasional
               </label>
               <input
                 type="text"
                 value={form.jam_operasional}
                 onChange={(e) => setForm({ ...form, jam_operasional: e.target.value })}
-                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
+                className="w-full rounded-xl border border-line px-3 py-2 text-sm"
               />
             </div>
           </div>
         </div>
 
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs space-y-4">
-          <h3 className="text-base font-extrabold text-[#0B2B46]">Template Pesan WhatsApp</h3>
+        <div className="rounded-3xl border border-line/70 bg-white/90 p-5 shadow-card space-y-4">
+          <h3 className="text-base font-display font-semibold text-navy">Template Pesan WhatsApp</h3>
           <div>
-            <label className="block text-xs font-bold uppercase text-slate-500 mb-1">
+            <label className="block text-xs font-bold uppercase text-muted mb-1">
               Template Notifikasi Cucian Selesai
             </label>
             <textarea
               rows={2}
               value={form.template_wa_selesai}
               onChange={(e) => setForm({ ...form, template_wa_selesai: e.target.value })}
-              className="w-full rounded-xl border border-slate-200 p-2.5 text-sm"
+              className="w-full rounded-xl border border-line p-2.5 text-sm"
             />
           </div>
           <div>
-            <label className="block text-xs font-bold uppercase text-slate-500 mb-1">
+            <label className="block text-xs font-bold uppercase text-muted mb-1">
               Template Pengingat Pengambilan
             </label>
             <textarea
               rows={2}
               value={form.template_wa_pengingat}
               onChange={(e) => setForm({ ...form, template_wa_pengingat: e.target.value })}
-              className="w-full rounded-xl border border-slate-200 p-2.5 text-sm"
+              className="w-full rounded-xl border border-line p-2.5 text-sm"
             />
           </div>
         </div>
@@ -209,7 +209,7 @@ export function AdminSettingsPage() {
         <button
           type="submit"
           disabled={saving}
-          className="inline-flex items-center gap-2 rounded-xl bg-[#0B2B46] px-6 py-3 text-sm font-bold text-white hover:bg-[#0097A7] cursor-pointer"
+          className="inline-flex items-center gap-2 rounded-xl bg-navy px-6 py-3 text-sm font-bold text-white hover:bg-aqua-deep cursor-pointer"
         >
           <Save className="h-4 w-4" />
           {saving ? 'Menyimpan...' : 'Simpan Pengaturan'}

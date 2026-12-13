@@ -1,55 +1,109 @@
-import { useState } from 'react';
-import { Link, NavLink, Outlet } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link, Outlet, useLocation } from 'react-router-dom';
 import { Menu, X, MapPin, Phone, Clock } from 'lucide-react';
 import { BuihLogo } from '../components/BuihLogo';
+import { BubbleDecor } from '../components/BubbleDecor';
 import { useAuth } from '../context/AuthContext';
+
+const FOOTER_BUBBLES = [
+  { size: 44, top: '-4%', right: '3%', opacity: 0.8, tone: 'white', duration: 16, drift: -8, rise: -16 },
+  { size: 20, top: '30%', right: '1.5%', opacity: 0.85, tone: 'aqua', delay: 1.1, duration: 11, rise: -14 },
+  { size: 14, bottom: '28%', right: '5%', opacity: 0.85, tone: 'navy', delay: 0.4, duration: 9 },
+  { size: 36, bottom: '-6%', left: '2%', opacity: 0.8, tone: 'blue', duration: 15, drift: 8, rise: -14 },
+  { size: 16, top: '16%', left: '1.5%', opacity: 0.85, tone: 'aqua', delay: 1.7, duration: 10 },
+  { size: 12, bottom: '10%', left: '49%', opacity: 0.9, tone: 'blue', delay: 2.1, duration: 8 },
+  { size: 24, bottom: '6%', right: '24%', opacity: 0.75, tone: 'aqua', delay: 1.3, duration: 11 },
+];
 
 export function PublicLayout() {
   const { user } = useAuth();
+  const location = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [activeSection, setActiveSection] = useState('');
 
-  const navClass = ({ isActive }) =>
-    `text-sm font-semibold transition-colors pb-1 border-b-2 ${
-      isActive
-        ? 'text-[#0097A7] border-[#0097A7]'
-        : 'text-slate-600 border-transparent hover:text-[#0B2B46]'
+  useEffect(() => {
+    if (location.pathname !== '/') {
+      setActiveSection('');
+      return;
+    }
+
+    const sectionIds = ['tentang-kami', 'hubungi-kami'];
+
+    const computeActive = () => {
+      if (window.scrollY < 180) {
+        setActiveSection('');
+        return;
+      }
+      let current = '';
+      sectionIds.forEach((id) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const rect = el.getBoundingClientRect();
+        if (rect.top <= window.innerHeight * 0.42) current = id;
+      });
+      if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 8) {
+        current = 'hubungi-kami';
+      }
+      setActiveSection(current);
+    };
+
+    computeActive();
+    window.addEventListener('scroll', computeActive, { passive: true });
+    window.addEventListener('resize', computeActive);
+    return () => {
+      window.removeEventListener('scroll', computeActive);
+      window.removeEventListener('resize', computeActive);
+    };
+  }, [location.pathname, location.hash]);
+
+  const isHome = location.pathname === '/';
+  const isAuthPage = location.pathname === '/login' || location.pathname === '/register';
+  const activeBeranda = isHome && activeSection === '';
+  const activeTentang = isHome && activeSection === 'tentang-kami';
+  const activeHubungi = isHome && activeSection === 'hubungi-kami';
+  const activeLayanan = location.pathname.startsWith('/layanan');
+
+  const navClass = (active) =>
+    `relative pb-1.5 text-[15px] font-semibold transition-colors duration-200 after:absolute after:-bottom-0.5 after:left-0 after:h-[2px] after:rounded-full after:bg-aqua after:transition-all after:duration-300 ${
+      active
+        ? 'text-navy after:w-full'
+        : 'text-muted after:w-0 hover:text-navy hover:after:w-full'
+    }`;
+
+  const mobileNavClass = (active) =>
+    `block rounded-xl px-3 py-2.5 text-sm font-semibold transition-colors ${
+      active ? 'bg-sky text-navy' : 'text-deep hover:bg-sky/70 hover:text-navy'
     }`;
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F4F8FA]">
+    <div className="flex min-h-screen flex-col bg-soft">
       {/* Navbar */}
-      <header className="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-slate-200/80">
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6 lg:px-8">
-          <Link to="/" className="flex items-center">
+      <header className="sticky top-0 z-40 border-b border-line/70 bg-white/90 backdrop-blur-md">
+        <div className="buih-container flex h-16 items-center justify-between gap-4 lg:h-[72px]">
+          <Link to="/" className="flex shrink-0 items-center" onClick={() => setMobileOpen(false)}>
             <BuihLogo subtitle="Laundry & Dry Cleaning" />
           </Link>
 
-          <nav className="hidden md:flex items-center gap-8">
-            <NavLink to="/" end className={navClass}>
+          <nav className="hidden items-center gap-9 lg:flex">
+            <Link to="/" className={navClass(activeBeranda)}>
               Beranda
-            </NavLink>
-            <NavLink to="/layanan" className={navClass}>
+            </Link>
+            <Link to="/layanan" className={navClass(activeLayanan)}>
               Layanan
-            </NavLink>
-            <a
-              href="/#tentang-kami"
-              className="text-sm font-semibold text-slate-600 hover:text-[#0B2B46] pb-1 border-b-2 border-transparent"
-            >
+            </Link>
+            <Link to="/#tentang-kami" className={navClass(activeTentang)}>
               Tentang Kami
-            </a>
-            <a
-              href="/#hubungi-kami"
-              className="text-sm font-semibold text-slate-600 hover:text-[#0B2B46] pb-1 border-b-2 border-transparent"
-            >
+            </Link>
+            <Link to="/#hubungi-kami" className={navClass(activeHubungi)}>
               Hubungi Kami
-            </a>
+            </Link>
           </nav>
 
-          <div className="hidden md:flex items-center gap-3">
+          <div className="hidden items-center gap-3 lg:flex">
             {user ? (
               <Link
                 to={user.role === 'KARYAWAN' ? '/admin' : '/app'}
-                className="rounded-lg bg-[#0B2B46] px-4 py-2 text-sm font-semibold text-white hover:bg-[#071E32] transition"
+                className="inline-flex items-center rounded-full bg-navy px-5 py-2.5 text-sm font-semibold text-white transition-colors duration-200 hover:bg-navy-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-aqua focus-visible:ring-offset-2"
               >
                 {user.role === 'KARYAWAN' ? 'Panel Admin' : 'Portal Pelanggan'}
               </Link>
@@ -57,13 +111,13 @@ export function PublicLayout() {
               <>
                 <Link
                   to="/login"
-                  className="rounded-lg bg-[#0B2B46] px-5 py-2 text-sm font-semibold text-white hover:bg-[#071E32] transition"
+                  className="inline-flex items-center rounded-full border border-line bg-white px-5 py-2.5 text-sm font-semibold text-navy transition-colors duration-200 hover:border-navy hover:bg-sky/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-aqua focus-visible:ring-offset-2"
                 >
-                  Login
+                  Masuk
                 </Link>
                 <Link
                   to="/register"
-                  className="rounded-lg border border-slate-300 bg-white px-5 py-2 text-sm font-semibold text-[#0B2B46] hover:bg-slate-50 transition"
+                  className="inline-flex items-center rounded-full bg-navy px-5 py-2.5 text-sm font-semibold text-white transition-colors duration-200 hover:bg-navy-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-aqua focus-visible:ring-offset-2"
                 >
                   Daftar
                 </Link>
@@ -73,38 +127,49 @@ export function PublicLayout() {
 
           <button
             type="button"
-            className="md:hidden rounded-lg p-2 text-slate-600 hover:bg-slate-100"
+            className="rounded-xl p-2 text-deep transition-colors hover:bg-sky lg:hidden"
             onClick={() => setMobileOpen((v) => !v)}
             aria-label="Toggle Menu"
+            aria-expanded={mobileOpen}
           >
             {mobileOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
           </button>
         </div>
 
         {mobileOpen && (
-          <div className="md:hidden border-t border-slate-200 bg-white px-4 py-4 space-y-3">
-            <Link to="/" onClick={() => setMobileOpen(false)} className="block text-sm font-semibold text-[#0B2B46]">
-              Beranda
-            </Link>
-            <Link
-              to="/layanan"
-              onClick={() => setMobileOpen(false)}
-              className="block text-sm font-semibold text-slate-600"
-            >
-              Layanan
-            </Link>
-            <a
-              href="/#tentang-kami"
-              onClick={() => setMobileOpen(false)}
-              className="block text-sm font-semibold text-slate-600"
-            >
-              Tentang Kami
-            </a>
-            <div className="pt-2 flex gap-2">
+          <div className="border-t border-line bg-white px-4 pb-4 pt-3 lg:hidden">
+            <nav className="space-y-1">
+              <Link to="/" onClick={() => setMobileOpen(false)} className={mobileNavClass(activeBeranda)}>
+                Beranda
+              </Link>
+              <Link
+                to="/layanan"
+                onClick={() => setMobileOpen(false)}
+                className={mobileNavClass(activeLayanan)}
+              >
+                Layanan
+              </Link>
+              <Link
+                to="/#tentang-kami"
+                onClick={() => setMobileOpen(false)}
+                className={mobileNavClass(activeTentang)}
+              >
+                Tentang Kami
+              </Link>
+              <Link
+                to="/#hubungi-kami"
+                onClick={() => setMobileOpen(false)}
+                className={mobileNavClass(activeHubungi)}
+              >
+                Hubungi Kami
+              </Link>
+            </nav>
+            <div className="mt-3 flex gap-2 border-t border-line pt-3">
               {user ? (
                 <Link
                   to={user.role === 'KARYAWAN' ? '/admin' : '/app'}
-                  className="w-full text-center rounded-lg bg-[#0B2B46] px-4 py-2 text-sm font-semibold text-white"
+                  onClick={() => setMobileOpen(false)}
+                  className="w-full rounded-full bg-navy px-4 py-2.5 text-center text-sm font-semibold text-white"
                 >
                   Buka Dashboard
                 </Link>
@@ -112,13 +177,15 @@ export function PublicLayout() {
                 <>
                   <Link
                     to="/login"
-                    className="flex-1 text-center rounded-lg bg-[#0B2B46] px-4 py-2 text-sm font-semibold text-white"
+                    onClick={() => setMobileOpen(false)}
+                    className="flex-1 rounded-full border border-line px-4 py-2.5 text-center text-sm font-semibold text-navy"
                   >
-                    Login
+                    Masuk
                   </Link>
                   <Link
                     to="/register"
-                    className="flex-1 text-center rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-[#0B2B46]"
+                    onClick={() => setMobileOpen(false)}
+                    className="flex-1 rounded-full bg-navy px-4 py-2.5 text-center text-sm font-semibold text-white"
                   >
                     Daftar
                   </Link>
@@ -133,84 +200,111 @@ export function PublicLayout() {
         <Outlet />
       </main>
 
-      {/* Footer matching mockup */}
-      <footer className="bg-gradient-to-r from-[#071E32] via-[#0B2B46] to-[#0B4A62] text-white mt-12">
-        <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 gap-8 md:grid-cols-4">
+      {/* Footer */}
+      <div className={`relative z-20 ${isAuthPage ? '-mt-12 sm:-mt-16 lg:-mt-24' : ''}`}>
+      <svg
+        viewBox="0 0 1440 96"
+        preserveAspectRatio="none"
+        aria-hidden="true"
+        className="pointer-events-none -mb-px block h-12 w-full text-sky sm:h-16 lg:h-24"
+      >
+        <path
+          fill="currentColor"
+          opacity="0.55"
+          d="M0,40 C240,92 480,4 760,44 C1020,80 1240,12 1440,52 L1440,96 L0,96 Z"
+        />
+        <path
+          fill="currentColor"
+          d="M0,56 C200,10 420,92 720,52 C1000,14 1220,86 1440,40 L1440,96 L0,96 Z"
+        />
+      </svg>
+      <footer className="relative overflow-hidden bg-sky">
+        <BubbleDecor items={FOOTER_BUBBLES} />
+        <div className="buih-container relative z-10 pb-5 pt-4 sm:pt-6">
+          <div className="grid grid-cols-1 gap-7 sm:grid-cols-2 md:grid-cols-[1.35fr_0.9fr_1.1fr_1.2fr] md:gap-8">
             <div>
-              <BuihLogo light />
-              <p className="mt-3 text-sm text-slate-300 leading-relaxed">
+              <div className="[&>img]:h-11">
+                <BuihLogo subtitle="Laundry & Dry Cleaning" />
+              </div>
+              <p className="mt-3 max-w-[17rem] text-[13px] leading-6 text-deep/80">
                 Solusi laundry praktis, bersih, dan tepat waktu untuk keseharianmu.
               </p>
             </div>
+
             <div>
-              <h4 className="text-sm font-bold uppercase tracking-wider text-cyan-300">Navigasi</h4>
-              <ul className="mt-3 space-y-2 text-sm text-slate-200">
+              <h4 className="text-[13px] font-bold uppercase tracking-[0.12em] text-navy">Navigasi</h4>
+              <ul className="mt-3 space-y-1.5 text-[13px] text-deep/80">
                 <li>
-                  <Link to="/" className="hover:text-white">
+                  <Link to="/" className="transition-colors hover:text-navy">
                     Beranda
                   </Link>
                 </li>
                 <li>
-                  <Link to="/layanan" className="hover:text-white">
+                  <Link to="/layanan" className="transition-colors hover:text-navy">
                     Layanan
                   </Link>
                 </li>
                 <li>
-                  <a href="/#tentang-kami" className="hover:text-white">
+                  <Link to="/#tentang-kami" className="transition-colors hover:text-navy">
                     Tentang Kami
-                  </a>
-                </li>
-                <li>
-                  <a href="/#faq" className="hover:text-white">
-                    FAQ
-                  </a>
-                </li>
-              </ul>
-            </div>
-            <div>
-              <h4 className="text-sm font-bold uppercase tracking-wider text-cyan-300">Layanan</h4>
-              <ul className="mt-3 space-y-2 text-sm text-slate-200">
-                <li>
-                  <Link to="/layanan?tipe=Kiloan" className="hover:text-white">
-                    Kiloan (Reguler & Express)
                   </Link>
                 </li>
                 <li>
-                  <Link to="/layanan?tipe=Satuan" className="hover:text-white">
+                  <Link to="/#faq" className="transition-colors hover:text-navy">
+                    FAQ
+                  </Link>
+                </li>
+              </ul>
+            </div>
+
+            <div>
+              <h4 className="text-[13px] font-bold uppercase tracking-[0.12em] text-navy">Layanan</h4>
+              <ul className="mt-3 space-y-1.5 text-[13px] text-deep/80">
+                <li>
+                  <Link to="/layanan?tipe=Kiloan" className="transition-colors hover:text-navy">
+                    Kiloan (Reguler &amp; Express)
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/layanan?tipe=Satuan" className="transition-colors hover:text-navy">
                     Satuan (Jas, Bedcover, dll)
                   </Link>
                 </li>
                 <li>
-                  <a href="/#cara-kerja" className="hover:text-white">
-                    Antar di Tempat & Antar-Jemput
-                  </a>
+                  <Link to="/#cara-kerja" className="transition-colors hover:text-navy">
+                    Antar di Tempat &amp; Antar-Jemput
+                  </Link>
                 </li>
               </ul>
             </div>
+
             <div id="hubungi-kami">
-              <h4 className="text-sm font-bold uppercase tracking-wider text-cyan-300">Kontak</h4>
-              <ul className="mt-3 space-y-2.5 text-sm text-slate-200">
+              <h4 className="text-[13px] font-bold uppercase tracking-[0.12em] text-navy">Kontak</h4>
+              <ul className="mt-3 space-y-2 text-[13px] text-deep/80">
                 <li className="flex items-start gap-2">
-                  <MapPin className="h-4 w-4 mt-0.5 shrink-0 text-cyan-300" />
+                  <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-aqua-deep" />
                   <span>Jl. Raya Kaliraya No. 12, Kec. Beji, Kota Depok</span>
                 </li>
                 <li className="flex items-center gap-2">
-                  <Phone className="h-4 w-4 shrink-0 text-cyan-300" />
+                  <Phone className="h-3.5 w-3.5 shrink-0 text-aqua-deep" />
                   <span>+62 812-3456-7890</span>
                 </li>
                 <li className="flex items-center gap-2">
-                  <Clock className="h-4 w-4 shrink-0 text-cyan-300" />
+                  <Clock className="h-3.5 w-3.5 shrink-0 text-aqua-deep" />
                   <span>Senin – Sabtu, 08.00 – 20.00 WIB</span>
                 </li>
               </ul>
             </div>
           </div>
-          <div className="mt-8 border-t border-white/10 pt-5 text-center text-xs text-slate-400">
-            &copy; {new Date().getFullYear()} BUIH Laundry. Sistem Informasi Manajemen Laundry.
+
+          <div className="mt-7 flex flex-col gap-1 border-t border-navy/10 pt-4 text-[11px] text-deep/75 sm:flex-row sm:items-center sm:justify-between">
+            <span>
+              &copy; {new Date().getFullYear()} By BUIH Laundry.
+            </span>
           </div>
         </div>
       </footer>
+      </div>
     </div>
   );
 }
