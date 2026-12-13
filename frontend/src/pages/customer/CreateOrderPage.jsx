@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   AlertTriangle,
@@ -41,6 +41,7 @@ export function CreateOrderPage() {
 
   const [stepError, setStepError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const submittingRef = useRef(false);
 
   useEffect(() => {
     const fetchServices = async () => {
@@ -152,12 +153,8 @@ export function CreateOrderPage() {
 
     // Check kiloan limits when adding to cart
     if (currentService.tipe_layanan === 'Kiloan') {
-      const existingSame = cart.find((c) => c.layanan.id_layanan === currentService.id_layanan);
+
       const projectedTotal = totalKiloanInCart + qty;
-      if (!existingSame && cart.filter((c) => c.layanan.tipe_layanan === 'Kiloan').length === 0 && qty < 1) {
-        setStepError('Minimal berat order layanan kiloan adalah 1 kg.');
-        return;
-      }
       if (projectedTotal > 50) {
         setStepError(
           `Total layanan kiloan akan menjadi ${projectedTotal} kg, melebihi batas maksimal 50 kg per order.`
@@ -186,18 +183,38 @@ export function CreateOrderPage() {
   const handleUpdateCartQty = (idLayanan, newQtyRaw) => {
     setStepError('');
     const qty = Number(newQtyRaw);
-    if (Number.isNaN(qty)) return;
+    if (newQtyRaw === '' || Number.isNaN(qty)) return;
+    const target = cart.find((i) => i.layanan.id_layanan === idLayanan);
+    if (!target) return;
+
+    if (qty <= 0) {
+      setStepError('Jumlah harus lebih dari 0.');
+    } else if (target.layanan.tipe_layanan === 'Satuan' && !Number.isInteger(qty)) {
+      setStepError(`Jumlah ${target.layanan.nama_layanan} harus bilangan bulat.`);
+    } else if (target.layanan.tipe_layanan === 'Kiloan') {
+      const projected = totalKiloanInCart - Number(target.jumlah) + qty;
+      if (projected > 50) {
+        setStepError(`Total kiloan akan menjadi ${projected} kg, melebihi batas 50 kg.`);
+      }
+    }
     setCart((prev) =>
-      prev.map((item) =>
-        item.layanan.id_layanan === idLayanan ? { ...item, jumlah: qty } : item
-      )
+      prev.map((item) => (item.layanan.id_layanan === idLayanan ? { ...item, jumlah: qty } : item))
     );
   };
+
 
   const handleRemoveCartItem = (idLayanan) => {
     setStepError('');
     setCart((prev) => prev.filter((item) => item.layanan.id_layanan !== idLayanan));
   };
+
+  const bad = cart.find(
+    (c) => c.layanan.tipe_layanan === 'Satuan' && !Number.isInteger(Number(c.jumlah))
+  );
+  if (bad) {
+    setStepError(`Jumlah ${bad.layanan.nama_layanan} harus bilangan bulat.`);
+    return;
+  }
 
   const handleSaveOrder = async () => {
     setStepError('');
@@ -208,6 +225,13 @@ export function CreateOrderPage() {
 
     if (cart.some((c) => Number(c.jumlah) <= 0 || Number.isNaN(Number(c.jumlah)))) {
       setStepError('Jumlah setiap layanan harus lebih dari 0.');
+      return;
+    }
+    const badSatuan = cart.find(
+      (c) => c.layanan.tipe_layanan === 'Satuan' && !Number.isInteger(Number(c.jumlah))
+    );
+    if (badSatuan) {
+      setStepError(`Jumlah ${badSatuan.layanan.nama_layanan} harus bilangan bulat.`);
       return;
     }
 
@@ -224,6 +248,8 @@ export function CreateOrderPage() {
       return;
     }
 
+    if (submittingRef.current) return;
+    submittingRef.current = true;
     setSubmitting(true);
     try {
       const res = await apiFetch('/orders', {
@@ -244,6 +270,7 @@ export function CreateOrderPage() {
     } catch (err) {
       setStepError(err.message);
     } finally {
+      submittingRef.current = false;
       setSubmitting(false);
     }
   };
@@ -282,13 +309,12 @@ export function CreateOrderPage() {
         ].map((s) => (
           <div
             key={s.num}
-            className={`rounded-xl px-3 py-2 text-center text-xs font-bold border ${
-              step === s.num
-                ? 'bg-navy text-white border-navy'
-                : step > s.num
+            className={`rounded-xl px-3 py-2 text-center text-xs font-bold border ${step === s.num
+              ? 'bg-navy text-white border-navy'
+              : step > s.num
                 ? 'bg-sky text-aqua-deep border-cyan-200'
                 : 'bg-white text-muted border-line'
-            }`}
+              }`}
           >
             {s.label}
           </div>
@@ -311,11 +337,10 @@ export function CreateOrderPage() {
                     key={t}
                     type="button"
                     onClick={() => setSelectedTipe(t)}
-                    className={`rounded-xl border py-2.5 text-sm font-bold transition cursor-pointer ${
-                      selectedTipe === t
-                        ? 'border-navy bg-navy text-white'
-                        : 'border-line bg-soft text-deep hover:bg-sky'
-                    }`}
+                    className={`rounded-xl border py-2.5 text-sm font-bold transition cursor-pointer ${selectedTipe === t
+                      ? 'border-navy bg-navy text-white'
+                      : 'border-line bg-soft text-deep hover:bg-sky'
+                      }`}
                   >
                     {t}
                   </button>
@@ -333,11 +358,10 @@ export function CreateOrderPage() {
                     key={p}
                     type="button"
                     onClick={() => setSelectedPaket(p)}
-                    className={`rounded-xl border py-2.5 text-sm font-bold transition cursor-pointer ${
-                      selectedPaket === p
-                        ? 'border-aqua-deep bg-aqua-deep text-white'
-                        : 'border-line bg-soft text-deep hover:bg-sky'
-                    }`}
+                    className={`rounded-xl border py-2.5 text-sm font-bold transition cursor-pointer ${selectedPaket === p
+                      ? 'border-aqua-deep bg-aqua-deep text-white'
+                      : 'border-line bg-soft text-deep hover:bg-sky'
+                      }`}
                   >
                     {p === 'Express' ? '⚡ Express' : 'Reguler'}
                   </button>
@@ -358,11 +382,10 @@ export function CreateOrderPage() {
                     key={s.id_layanan}
                     type="button"
                     onClick={() => setSelectedLayananId(String(s.id_layanan))}
-                    className={`flex items-center justify-between rounded-xl border p-4 text-left transition cursor-pointer ${
-                      active
-                        ? 'border-aqua-deep bg-sky/70 ring-2 ring-aqua-deep/20'
-                        : 'border-line bg-white hover:border-line'
-                    }`}
+                    className={`flex items-center justify-between rounded-xl border p-4 text-left transition cursor-pointer ${active
+                      ? 'border-aqua-deep bg-sky/70 ring-2 ring-aqua-deep/20'
+                      : 'border-line bg-white hover:border-line'
+                      }`}
                   >
                     <div>
                       <div className="font-bold text-navy">{s.nama_layanan}</div>
@@ -574,11 +597,10 @@ export function CreateOrderPage() {
                         </td>
                         <td className="px-3 py-3">
                           <span
-                            className={`rounded-full px-2 py-0.5 text-xs font-bold ${
-                              item.layanan.paket === 'Express'
-                                ? 'bg-amber-100 text-amber-800'
-                                : 'bg-cyan-100 text-cyan-800'
-                            }`}
+                            className={`rounded-full px-2 py-0.5 text-xs font-bold ${item.layanan.paket === 'Express'
+                              ? 'bg-amber-100 text-amber-800'
+                              : 'bg-cyan-100 text-cyan-800'
+                              }`}
                           >
                             {item.layanan.paket}
                           </span>
@@ -638,11 +660,10 @@ export function CreateOrderPage() {
                       key={m}
                       type="button"
                       onClick={() => setMetodePengantaran(m)}
-                      className={`rounded-xl border py-2.5 text-sm font-bold cursor-pointer ${
-                        metodePengantaran === m
-                          ? 'border-navy bg-navy text-white'
-                          : 'border-line bg-soft text-deep'
-                      }`}
+                      className={`rounded-xl border py-2.5 text-sm font-bold cursor-pointer ${metodePengantaran === m
+                        ? 'border-navy bg-navy text-white'
+                        : 'border-line bg-soft text-deep'
+                        }`}
                     >
                       {m}
                     </button>
@@ -686,9 +707,8 @@ export function CreateOrderPage() {
                   <div className="flex justify-between text-sm">
                     <span className="text-muted">Total Berat Kiloan</span>
                     <span
-                      className={`font-bold ${
-                        totalKiloanInCart > 50 ? 'text-rose-600' : 'text-navy'
-                      }`}
+                      className={`font-bold ${totalKiloanInCart > 50 ? 'text-rose-600' : 'text-navy'
+                        }`}
                     >
                       {totalKiloanInCart} / 50 kg
                     </span>

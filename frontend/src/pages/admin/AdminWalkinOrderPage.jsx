@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AlertTriangle, Plus, Trash2 } from 'lucide-react';
 import { apiFetch } from '../../utils/api';
@@ -29,6 +29,7 @@ export function AdminWalkinOrderPage() {
   const [payAmount, setPayAmount] = useState('');
 
   const [submitting, setSubmitting] = useState(false);
+  const submittingRef = useRef(false);
 
   useEffect(() => {
     const load = async () => {
@@ -79,6 +80,14 @@ export function AdminWalkinOrderPage() {
       setError('Jumlah layanan harus lebih dari 0.');
       return;
     }
+    if (srv.tipe_layanan === 'Satuan' && !Number.isInteger(qty)) {
+      setError('Jumlah layanan satuan harus berupa bilangan bulat.');
+      return;
+    }
+    if (srv.tipe_layanan === 'Satuan' && !Number.isInteger(qty)) {
+      setError('Jumlah layanan satuan harus berupa bilangan bulat.');
+      return;
+    }
     if (srv.tipe_layanan === 'Kiloan' && totalKiloan + qty > 50) {
       setError(`Total kiloan tidak boleh melebihi 50 kg (saat ini ${totalKiloan + qty} kg).`);
       return;
@@ -114,6 +123,13 @@ export function AdminWalkinOrderPage() {
       return;
     }
 
+    if (payNow && Number(payAmount) > totalHarga) {
+      setError('Pembayaran awal tidak boleh melebihi total tagihan.');
+      return;
+    }
+
+    if (submittingRef.current) return;
+    submittingRef.current = true;
     setSubmitting(true);
     try {
       const payload = {
@@ -148,6 +164,7 @@ export function AdminWalkinOrderPage() {
     } catch (err) {
       setError(err.message);
     } finally {
+      submittingRef.current = false;
       setSubmitting(false);
     }
   };
@@ -175,18 +192,16 @@ export function AdminWalkinOrderPage() {
                 <button
                   type="button"
                   onClick={() => setCustomerMode('existing')}
-                  className={`rounded-lg px-3 py-1 text-xs font-bold cursor-pointer ${
-                    customerMode === 'existing' ? 'bg-navy text-white' : 'text-deep'
-                  }`}
+                  className={`rounded-lg px-3 py-1 text-xs font-bold cursor-pointer ${customerMode === 'existing' ? 'bg-navy text-white' : 'text-deep'
+                    }`}
                 >
                   Pelanggan Terdaftar
                 </button>
                 <button
                   type="button"
                   onClick={() => setCustomerMode('new')}
-                  className={`rounded-lg px-3 py-1 text-xs font-bold cursor-pointer ${
-                    customerMode === 'new' ? 'bg-navy text-white' : 'text-deep'
-                  }`}
+                  className={`rounded-lg px-3 py-1 text-xs font-bold cursor-pointer ${customerMode === 'new' ? 'bg-navy text-white' : 'text-deep'
+                    }`}
                 >
                   Pelanggan Baru
                 </button>
@@ -373,7 +388,7 @@ export function AdminWalkinOrderPage() {
               checked={payNow}
               onChange={(e) => {
                 setPayNow(e.target.checked);
-                if (e.target.checked && !payAmount) setPayAmount(String(totalHarga));
+                if (e.target.checked) setPayAmount(String(totalHarga));
               }}
               className="rounded border-line"
             />
