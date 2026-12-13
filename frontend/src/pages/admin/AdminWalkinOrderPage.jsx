@@ -84,10 +84,6 @@ export function AdminWalkinOrderPage() {
       setError('Jumlah layanan satuan harus berupa bilangan bulat.');
       return;
     }
-    if (srv.tipe_layanan === 'Satuan' && !Number.isInteger(qty)) {
-      setError('Jumlah layanan satuan harus berupa bilangan bulat.');
-      return;
-    }
     if (srv.tipe_layanan === 'Kiloan' && totalKiloan + qty > 50) {
       setError(`Total kiloan tidak boleh melebihi 50 kg (saat ini ${totalKiloan + qty} kg).`);
       return;
