@@ -1,5 +1,6 @@
 import express from 'express';
 import bcrypt from 'bcryptjs';
+import crypto from 'node:crypto';
 import { prisma } from '../lib/prisma.js';
 import { authenticate, requireRole } from '../middleware/auth.js';
 import { enrichOrder, generateOrderCodes, toNumber } from '../utils/orderCalculations.js';
@@ -229,6 +230,9 @@ router.post('/', async (req, res, next) => {
     if (!Array.isArray(items) || items.length === 0) {
       return res.status(400).json({ message: 'Pilih minimal satu layanan untuk membuat order.' });
     }
+    if (items.some((i) => !i || typeof i !== 'object')) {
+      return res.status(400).json({ message: 'Format item layanan tidak valid.' });
+    }
 
     if (!['Antar di Tempat', 'Antar-Jemput'].includes(metode_pengantaran)) {
       return res.status(400).json({ message: 'Metode pengantaran tidak valid.' });
@@ -333,7 +337,7 @@ router.post('/', async (req, res, next) => {
     const [pengaturan, walkinPasswordHash] = await Promise.all([
       prisma.pengaturan.findUnique({ where: { id_pengaturan: 1 } }),
       req.user.role === 'KARYAWAN' && !targetPelangganId && pelanggan_baru
-        ? bcrypt.hash('pelanggan123', 10)
+        ? bcrypt.hash(crypto.randomBytes(32).toString('hex'), 10)
         : Promise.resolve(null),
     ]);
 
@@ -711,10 +715,10 @@ router.patch('/:id/ambil', requireRole('KARYAWAN'), async (req, res, next) => {
     const payment =
       req.body?.jumlah_bayar && Number(req.body.jumlah_bayar) > 0
         ? {
-            jumlah_bayar: Number(req.body.jumlah_bayar),
-            metode: req.body.metode || 'Tunai',
-            catatan: req.body.catatan_pembayaran,
-          }
+          jumlah_bayar: Number(req.body.jumlah_bayar),
+          metode: req.body.metode || 'Tunai',
+          catatan: req.body.catatan_pembayaran,
+        }
         : null;
 
     const data = await transitionOrderStatus({
