@@ -1,0 +1,280 @@
+import express from 'express';
+import { prisma } from '../../lib/prisma.js';
+import { requireRole } from '../../middleware/auth.js';
+import { enrichOrder, toNumber } from '../../utils/orderCalculations.js';
+import { ORDER_INCLUDE, findOrderByParam } from './shared.js';
+
+const router = express.Router();
+
+// PUT /api/orders/:id (Employee updates actual weight / notes)
+router.put('/:id', requireRole('KARYAWAN'), async (req, res, next) => {
+  try {
+    const order = await findOrderByParam(req.params.id);
+    if (!order) {
+      return res.status(404).json({ message: 'Order tidak ditemukan.' });
+    }
+
+    if (!['Diterima', 'Diproses'].includes(order.status)) {
+      return res.status(400).json({
+        message: 'Berat aktual dan rincian order hanya dapat diperbarui saat status Diterima atau Diproses.',
+      });
+    }
+
+    const { details, catatan, metode_pengantaran } = req.body;
+    const pengaturan = await prisma.pengaturan.findUnique({ where: { id_pengaturan: 1 } });
+
+    const updated = await prisma.$transaction(async (tx) => {
+      if (Array.isArray(details) && details.length > 0) {
+        const detailMap = new Map(order.detail_orders.map((d) => [d.id_detail, d]));
+        let totalKiloan = 0;
+        let hasKiloan = false;
+
+        // Calculate new weights and check 50kg limit across all kiloan details
+        const updates = [];
+        for (const d of order.detail_orders) {
+          const incoming = details.find((x) => Number(x.id_detail) === d.id_detail);
+          let effectiveWeightOrQty = toNumber(d.berat_aktual ?? d.jumlah);
+
+          if (incoming) {
+            if (d.layanan.tipe_layanan === 'Kiloan') {
+              const berat = Number(incoming.berat_aktual);
+              if (Number.isNaN(berat) || berat <= 0) {
+                const err = new Error(`Berat aktual untuk ${d.layanan.nama_layanan} harus lebih dari 0.`);
+                err.statusCode = 400;
+                throw err;
+              }
+              effectiveWeightOrQty = berat;
+              const newSubtotal = Math.round(berat * toNumber(d.harga_satuan_saat_order));
+              updates.push({
+                id_detail: d.id_detail,
+                berat_aktual: berat,
+                subtotal: newSubtotal,
+              });
+            }
+          }
+
+          if (d.layanan.tipe_layanan === 'Kiloan') {
+            hasKiloan = true;
+            totalKiloan += effectiveWeightOrQty;
+          }
+        }
+
+        if (hasKiloan) {
+          if (totalKiloan < 1) {
+            const err = new Error('Minimal total berat layanan kiloan adalah 1 kg.');
+            err.statusCode = 400;
+            throw err;
+          }
+          if (totalKiloan > 50) {
+            const err = new Error(`Total berat aktual kiloan (${totalKiloan} kg) melebihi batas maksimal 50 kg.`);
+            err.statusCode = 400;
+            throw err;
+          }
+        }
+
+        for (const u of updates) {
+          if (detailMap.has(u.id_detail)) {
+            await tx.detailOrder.update({
+              where: { id_detail: u.id_detail },
+              data: {
+                berat_aktual: u.berat_aktual,
+                subtotal: u.subtotal,
+              },
+            });
+          }
+        }
+      }
+
+      const latestDetails = await tx.detailOrder.findMany({
+        where: { id_order: order.id_order },
+      });
+      const newTotal = latestDetails.reduce((sum, item) => sum + toNumber(item.subtotal), 0);
+
+      return tx.order.update({
+        where: { id_order: order.id_order },
+        data: {
+          total_harga: newTotal,
+          catatan: catatan !== undefined ? String(catatan).trim() : order.catatan,
+          metode_pengantaran:
+            metode_pengantaran && ['Antar di Tempat', 'Antar-Jemput'].includes(metode_pengantaran)
+              ? metode_pengantaran
+              : order.metode_pengantaran,
+          id_karyawan: order.id_karyawan ?? req.user.id,
+        },
+        include: ORDER_INCLUDE,
+      });
+    }, { maxWait: 15000, timeout: 30000 });
+
+    return res.json({
+      message: 'Data order dan penimbangan berhasil diperbarui.',
+      data: enrichOrder(updated, pengaturan || undefined),
+    });
+  } catch (err) {
+    return next(err);
+  }
+});
+
+async function transitionOrderStatus({ req, expectedFrom, nextStatus, keteranganDefault, extraData = {}, payment }) {
+  const existing = await findOrderByParam(req.params.id);
+  if (!existing) {
+    const err = new Error('Order tidak ditemukan.');
+    err.statusCode = 404;
+    throw err;
+  }
+
+  if (existing.status !== expectedFrom) {
+    const err = new Error(
+      `Transisi status tidak sah: order berstatus "${existing.status}" tidak dapat diubah menjadi "${nextStatus}".`
+    );
+    err.statusCode = 400;
+    throw err;
+  }
+
+  const pengaturan = await prisma.pengaturan.findUnique({ where: { id_pengaturan: 1 } });
+
+  const updated = await prisma.$transaction(async (tx) => {
+    const resUpdate = await tx.order.updateMany({
+      where: {
+        id_order: existing.id_order,
+        status: expectedFrom,
+      },
+      data: {
+        status: nextStatus,
+        id_karyawan: req.user.id,
+        ...extraData,
+      },
+    });
+
+    if (resUpdate.count === 0) {
+      const err = new Error('Status order sudah berubah oleh proses lain.');
+      err.statusCode = 409;
+      throw err;
+    }
+
+    await tx.logStatus.create({
+      data: {
+        id_order: existing.id_order,
+        id_karyawan: req.user.id,
+        status_lama: expectedFrom,
+        status_baru: nextStatus,
+        waktu_ubah: new Date(),
+        keterangan: req.body?.keterangan ? String(req.body.keterangan).trim() : keteranganDefault,
+      },
+    });
+
+    if (payment && Number(payment.jumlah_bayar) > 0) {
+      const metode = payment.metode || 'Tunai';
+      if (!['Tunai', 'QRIS', 'Transfer'].includes(metode)) {
+        const err = new Error('Metode pembayaran harus Tunai, QRIS, atau Transfer.');
+        err.statusCode = 400;
+        throw err;
+      }
+
+      const freshForPay = await tx.order.findUnique({
+        where: { id_order: existing.id_order },
+        include: { pembayarans: true },
+      });
+      const enriched = enrichOrder(freshForPay, pengaturan || undefined);
+      const jumlahBayar = Number(payment.jumlah_bayar);
+      if (jumlahBayar > enriched.sisa_pembayaran) {
+        const err = new Error(
+          `Jumlah pembayaran (Rp${jumlahBayar.toLocaleString('id-ID')}) melebihi sisa tagihan (Rp${enriched.sisa_pembayaran.toLocaleString('id-ID')}).`
+        );
+        err.statusCode = 400;
+        throw err;
+      }
+
+      await tx.pembayaran.create({
+        data: {
+          id_order: existing.id_order,
+          metode,
+          jumlah_bayar: jumlahBayar,
+          tgl_bayar: new Date(),
+          catatan: payment.catatan ? String(payment.catatan).trim() : 'Pembayaran saat pengambilan',
+        },
+      });
+    }
+
+    return tx.order.findUnique({
+      where: { id_order: existing.id_order },
+      include: ORDER_INCLUDE,
+    });
+  }, { maxWait: 15000, timeout: 30000 });
+
+  return enrichOrder(updated, pengaturan || undefined);
+}
+
+// PATCH /api/orders/:id/proses
+router.patch('/:id/proses', requireRole('KARYAWAN'), async (req, res, next) => {
+  try {
+    const data = await transitionOrderStatus({
+      req,
+      expectedFrom: 'Diterima',
+      nextStatus: 'Diproses',
+      keteranganDefault: 'Karyawan memulai pengerjaan cucian',
+    });
+    return res.json({ message: 'Status order diubah menjadi Diproses.', data });
+  } catch (err) {
+    return next(err);
+  }
+});
+
+// PATCH /api/orders/:id/selesai
+router.patch('/:id/selesai', requireRole('KARYAWAN'), async (req, res, next) => {
+  try {
+    const data = await transitionOrderStatus({
+      req,
+      expectedFrom: 'Diproses',
+      nextStatus: 'Selesai',
+      keteranganDefault: 'Cucian selesai dan siap diambil',
+      extraData: { tgl_selesai: new Date() },
+    });
+    return res.json({ message: 'Status order diubah menjadi Selesai.', data });
+  } catch (err) {
+    return next(err);
+  }
+});
+
+// PATCH /api/orders/:id/ambil
+router.patch('/:id/ambil', requireRole('KARYAWAN'), async (req, res, next) => {
+  try {
+    const payment =
+      req.body?.jumlah_bayar && Number(req.body.jumlah_bayar) > 0
+        ? {
+          jumlah_bayar: Number(req.body.jumlah_bayar),
+          metode: req.body.metode || 'Tunai',
+          catatan: req.body.catatan_pembayaran,
+        }
+        : null;
+
+    const data = await transitionOrderStatus({
+      req,
+      expectedFrom: 'Selesai',
+      nextStatus: 'Diambil',
+      keteranganDefault: 'Cucian telah diambil pelanggan',
+      extraData: { tgl_diambil: new Date() },
+      payment,
+    });
+    return res.json({ message: 'Status order diubah menjadi Diambil.', data });
+  } catch (err) {
+    return next(err);
+  }
+});
+
+// PATCH /api/orders/:id/batal
+router.patch('/:id/batal', requireRole('KARYAWAN'), async (req, res, next) => {
+  try {
+    const data = await transitionOrderStatus({
+      req,
+      expectedFrom: 'Diterima',
+      nextStatus: 'Dibatalkan',
+      keteranganDefault: 'Order dibatalkan oleh karyawan',
+    });
+    return res.json({ message: 'Order berhasil dibatalkan.', data });
+  } catch (err) {
+    return next(err);
+  }
+});
+
+
+export default router;
