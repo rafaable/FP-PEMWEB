@@ -11,20 +11,30 @@ function formatLayanan(l) {
   };
 }
 
+// GET - Menampilkan daftar layanan
 router.get('/', optionalAuth, async (req, res, next) => {
   try {
-    const { tipe_layanan, paket, search, include_inactive } = req.query;
+    const {
+      tipe_layanan,
+      paket,
+      search,
+      include_inactive,
+    } = req.query;
 
     const where = {};
+
     if (!(req.user?.role === 'KARYAWAN' && include_inactive === 'true')) {
       where.status_aktif = true;
     }
+
     if (tipe_layanan && ['Kiloan', 'Satuan'].includes(tipe_layanan)) {
       where.tipe_layanan = tipe_layanan;
     }
+
     if (paket && ['Reguler', 'Express'].includes(paket)) {
       where.paket = paket;
     }
+
     if (search) {
       where.nama_layanan = {
         contains: String(search).trim(),
@@ -34,7 +44,10 @@ router.get('/', optionalAuth, async (req, res, next) => {
 
     const layanan = await prisma.layanan.findMany({
       where,
-      orderBy: [{ tipe_layanan: 'asc' }, { id_layanan: 'asc' }],
+      orderBy: [
+        { tipe_layanan: 'asc' },
+        { id_layanan: 'asc' },
+      ],
     });
 
     return res.json({
@@ -45,6 +58,7 @@ router.get('/', optionalAuth, async (req, res, next) => {
   }
 });
 
+// POST - Menambahkan layanan baru
 router.post('/', authenticate, requireRole('KARYAWAN'), async (req, res, next) => {
   try {
     const {
@@ -59,27 +73,44 @@ router.post('/', authenticate, requireRole('KARYAWAN'), async (req, res, next) =
       status_aktif,
     } = req.body;
 
-    if (!nama_layanan || !tipe_layanan || !paket || harga_satuan === undefined || !satuan) {
+    if (
+      !nama_layanan ||
+      !tipe_layanan ||
+      !paket ||
+      harga_satuan === undefined ||
+      !satuan
+    ) {
       return res.status(400).json({
         message: 'Nama layanan, tipe layanan, paket, harga satuan, dan satuan wajib diisi.',
       });
     }
 
     if (!['Kiloan', 'Satuan'].includes(tipe_layanan)) {
-      return res.status(400).json({ message: 'Tipe layanan harus Kiloan atau Satuan.' });
+      return res.status(400).json({
+        message: 'Tipe layanan harus Kiloan atau Satuan.',
+      });
     }
+
     if (!['Reguler', 'Express'].includes(paket)) {
-      return res.status(400).json({ message: 'Paket harus Reguler atau Express.' });
+      return res.status(400).json({
+        message: 'Paket harus Reguler atau Express.',
+      });
     }
 
     const harga = Number(harga_satuan);
     const estHari = Number(estimasi_hari ?? 1);
     const estJam = Number(estimasi_jam ?? estHari * 24);
+
     if (Number.isNaN(harga) || harga <= 0) {
-      return res.status(400).json({ message: 'Harga satuan harus lebih dari 0.' });
+      return res.status(400).json({
+        message: 'Harga satuan harus lebih dari 0.',
+      });
     }
+
     if (Number.isNaN(estHari) || estHari < 1) {
-      return res.status(400).json({ message: 'Estimasi hari minimal 1.' });
+      return res.status(400).json({
+        message: 'Estimasi hari minimal 1.',
+      });
     }
 
     const created = await prisma.layanan.create({
@@ -91,8 +122,12 @@ router.post('/', authenticate, requireRole('KARYAWAN'), async (req, res, next) =
         satuan: String(satuan).trim(),
         estimasi_hari: estHari,
         estimasi_jam: estJam,
-        estimasi_teks: estimasi_teks ? String(estimasi_teks).trim() : `${estHari} hari`,
-        status_aktif: status_aktif !== undefined ? Boolean(status_aktif) : true,
+        estimasi_teks: estimasi_teks
+          ? String(estimasi_teks).trim()
+          : `${estHari} hari`,
+        status_aktif: status_aktif !== undefined
+          ? Boolean(status_aktif)
+          : true,
       },
     });
 
@@ -100,103 +135,254 @@ router.post('/', authenticate, requireRole('KARYAWAN'), async (req, res, next) =
       message: 'Layanan berhasil ditambahkan.',
       data: formatLayanan(created),
     });
+
   } catch (err) {
+
     if (err.code === 'P2002') {
       return res.status(409).json({
         message: 'Layanan dengan nama, tipe, dan paket tersebut sudah ada.',
       });
     }
+
     return next(err);
   }
 });
 
+// PUT - Mengubah data layanan
 router.put('/:id', authenticate, requireRole('KARYAWAN'), async (req, res, next) => {
   try {
     const id = Number(req.params.id);
-    if (Number.isNaN(id)) return res.status(400).json({ message: 'ID layanan tidak valid.' });
+    const data = req.body ?? {};
 
-    const existing = await prisma.layanan.findUnique({ where: { id_layanan: id } });
-    if (!existing) return res.status(404).json({ message: 'Layanan tidak ditemukan.' });
+    const gagal = (message) =>
+      res.status(400).json({ message });
+
+    // Validasi ID layanan
+    if (!Number.isInteger(id) || id < 1) {
+      return gagal('ID layanan tidak valid.');
+    }
+
+    // Memeriksa keberadaan layanan
+    const lama = await prisma.layanan.findUnique({
+      where: {
+        id_layanan: id,
+      },
+    });
+
+    if (!lama) {
+      return res.status(404).json({
+        message: 'Layanan tidak ditemukan.',
+      });
+    }
 
     const {
       nama_layanan,
       tipe_layanan,
       paket,
-      harga_satuan,
-      satuan,
-      estimasi_hari,
-      estimasi_jam,
-      estimasi_teks,
-      status_aktif,
-    } = req.body;
+    } = data;
 
-    if (tipe_layanan && !['Kiloan', 'Satuan'].includes(tipe_layanan)) {
-      return res.status(400).json({ message: 'Tipe layanan harus Kiloan atau Satuan.' });
-    }
-    if (paket && !['Reguler', 'Express'].includes(paket)) {
-      return res.status(400).json({ message: 'Paket harus Reguler atau Express.' });
+    // Validasi nama layanan tidak boleh kosong
+    if (
+      nama_layanan !== undefined &&
+      (
+        typeof nama_layanan !== 'string' ||
+        !nama_layanan.trim()
+      )
+    ) {
+      return gagal('Nama layanan wajib diisi.');
     }
 
-    const harga = harga_satuan !== undefined ? Number(harga_satuan) : Number(existing.harga_satuan);
-    if (Number.isNaN(harga) || harga <= 0) {
-      return res.status(400).json({ message: 'Harga satuan harus lebih dari 0.' });
+    // Validasi tipe layanan
+    if (
+      tipe_layanan !== undefined &&
+      !['Kiloan', 'Satuan'].includes(tipe_layanan)
+    ) {
+      return gagal(
+        'Tipe layanan harus Kiloan atau Satuan.'
+      );
     }
 
-    const estHari = estimasi_hari !== undefined ? Number(estimasi_hari) : existing.estimasi_hari;
-    const estJam = estimasi_jam !== undefined ? Number(estimasi_jam) : existing.estimasi_jam;
+    // Validasi paket layanan
+    if (
+      paket !== undefined &&
+      !['Reguler', 'Express'].includes(paket)
+    ) {
+      return gagal(
+        'Paket harus Reguler atau Express.'
+      );
+    }
 
-    const updated = await prisma.layanan.update({
-      where: { id_layanan: id },
-      data: {
-        nama_layanan: nama_layanan !== undefined ? String(nama_layanan).trim() : existing.nama_layanan,
-        tipe_layanan: tipe_layanan ?? existing.tipe_layanan,
-        paket: paket ?? existing.paket,
-        harga_satuan: harga,
-        satuan: satuan !== undefined ? String(satuan).trim() : existing.satuan,
-        estimasi_hari: estHari,
-        estimasi_jam: estJam,
-        estimasi_teks: estimasi_teks !== undefined ? String(estimasi_teks).trim() : existing.estimasi_teks,
-        status_aktif: status_aktif !== undefined ? Boolean(status_aktif) : existing.status_aktif,
-      },
+    // Menampung data yang akan diperbarui
+    const perubahan = {};
+
+    if (nama_layanan !== undefined) {
+      perubahan.nama_layanan = nama_layanan.trim();
+    }
+
+    if (paket !== undefined) {
+      perubahan.paket = paket;
+    }
+
+    // Validasi estimasi hari dan jam minimal 1
+    for (const kolom of ['estimasi_hari', 'estimasi_jam']) {
+
+      if (data[kolom] === undefined) continue;
+
+      const nilai = Number(data[kolom]);
+
+      if (
+        !['number', 'string'].includes(typeof data[kolom]) ||
+        !Number.isInteger(nilai) ||
+        nilai < 1 ||
+        nilai > 2147483647
+      ) {
+        return gagal(
+          'Estimasi hari dan jam harus bilangan bulat minimal 1.'
+        );
+      }
+
+      perubahan[kolom] = nilai;
+    }
+
+    // Validasi harga satuan
+    if (data.harga_satuan !== undefined) {
+
+      const harga = Number(data.harga_satuan);
+
+      if (!Number.isFinite(harga) || harga <= 0) {
+        return gagal(
+          'Harga harus lebih dari 0.'
+        );
+      }
+
+      perubahan.harga_satuan = harga;
+    }
+
+    if (data.satuan !== undefined) {
+      perubahan.satuan = String(data.satuan).trim();
+    }
+
+    if (data.estimasi_teks !== undefined) {
+      perubahan.estimasi_teks =
+        String(data.estimasi_teks).trim();
+    }
+
+    if (data.status_aktif !== undefined) {
+      perubahan.status_aktif = Boolean(data.status_aktif);
+    }
+
+    const where = {
+      id_layanan: id,
+    };
+
+    // Mencegah perubahan tipe layanan yang
+    // sudah pernah digunakan dalam transaksi
+    if (
+      tipe_layanan !== undefined &&
+      tipe_layanan !== lama.tipe_layanan
+    ) {
+
+      where.detail_orders = {
+        none: {},
+      };
+
+      perubahan.tipe_layanan = tipe_layanan;
+    }
+
+    // Memperbarui data layanan
+    const hasil = await prisma.layanan.update({
+      where,
+      data: perubahan,
     });
 
     return res.json({
       message: 'Layanan berhasil diperbarui.',
-      data: formatLayanan(updated),
+      data: formatLayanan(hasil),
     });
+
   } catch (err) {
-    if (err.code === 'P2002') {
+
+    // Menolak perubahan tipe layanan yang sudah digunakan
+    if (err.code === 'P2025') {
       return res.status(409).json({
-        message: 'Kombinasi nama, tipe, dan paket layanan sudah ada.',
+        message:
+          'Tipe tidak dapat diubah karena layanan sudah dipakai atau tidak lagi tersedia.',
       });
     }
+
+    // Menolak duplikasi kombinasi layanan
+    if (err.code === 'P2002') {
+      return res.status(409).json({
+        message: 'Kombinasi nama, tipe, dan paket sudah ada.',
+      });
+    }
+
     return next(err);
   }
 });
 
+// DELETE - Menghapus atau menonaktifkan layanan
 router.delete('/:id', authenticate, requireRole('KARYAWAN'), async (req, res, next) => {
   try {
     const id = Number(req.params.id);
-    if (Number.isNaN(id)) return res.status(400).json({ message: 'ID layanan tidak valid.' });
 
-    const existing = await prisma.layanan.findUnique({ where: { id_layanan: id } });
-    if (!existing) return res.status(404).json({ message: 'Layanan tidak ditemukan.' });
-
-    const usageCount = await prisma.detailOrder.count({ where: { id_layanan: id } });
-    if (usageCount > 0) {
-      const deactivated = await prisma.layanan.update({
-        where: { id_layanan: id },
-        data: { status_aktif: false },
+    if (Number.isNaN(id)) {
+      return res.status(400).json({
+        message: 'ID layanan tidak valid.',
       });
+    }
+
+    const existing = await prisma.layanan.findUnique({
+      where: {
+        id_layanan: id,
+      },
+    });
+
+    if (!existing) {
+      return res.status(404).json({
+        message: 'Layanan tidak ditemukan.',
+      });
+    }
+
+    // Memeriksa riwayat penggunaan layanan
+    const usageCount = await prisma.detailOrder.count({
+      where: {
+        id_layanan: id,
+      },
+    });
+
+    // Layanan yang sudah digunakan hanya dinonaktifkan
+    if (usageCount > 0) {
+
+      const deactivated = await prisma.layanan.update({
+        where: {
+          id_layanan: id,
+        },
+        data: {
+          status_aktif: false,
+        },
+      });
+
       return res.json({
-        message: 'Layanan pernah digunakan pada transaksi, status diubah menjadi nonaktif.',
+        message:
+          'Layanan pernah digunakan pada transaksi, status diubah menjadi nonaktif.',
         deactivated: true,
         data: formatLayanan(deactivated),
       });
     }
 
-    await prisma.layanan.delete({ where: { id_layanan: id } });
-    return res.json({ message: 'Layanan berhasil dihapus.', deactivated: false });
+    // Menghapus layanan yang belum pernah digunakan
+    await prisma.layanan.delete({
+      where: {
+        id_layanan: id,
+      },
+    });
+
+    return res.json({
+      message: 'Layanan berhasil dihapus.',
+      deactivated: false,
+    });
+
   } catch (err) {
     return next(err);
   }
