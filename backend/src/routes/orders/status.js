@@ -189,7 +189,11 @@ async function transitionOrderStatus({ req, expectedFrom, nextStatus, keterangan
         status_lama: expectedFrom,
         status_baru: nextStatus,
         waktu_ubah: new Date(),
-        keterangan: req.body?.keterangan ? String(req.body.keterangan).trim() : keteranganDefault,
+        keterangan: req.body?.keterangan
+          ? String(req.body.keterangan).trim()
+          : nextStatus === 'Diambil' && existing.metode_pengantaran === 'Antar-Jemput'
+            ? 'Cucian telah diantar ke pelanggan'
+            : keteranganDefault,
       },
     });
 

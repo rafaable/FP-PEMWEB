@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { apiFetch } from '../../utils/api';
 import { formatRupiah, formatTanggalWaktu, formatWhatsAppUrl } from '../../utils/format';
+import { isAntarJemput, labelAksiAkhir } from '../../utils/statusLabel';
 import { StatusBadge, PaymentBadge } from '../../components/StatusBadge';
 import { ErrorBanner, LoadingSpinner } from '../../components/StateViews';
 import { PaymentSection } from '../../components/PaymentSection';
@@ -161,8 +162,13 @@ export function AdminOrderDetailPage() {
             {order.status === 'Diproses' &&
               'Order sedang diproses. Hanya dapat berpindah ke Selesai melalui Tandai Selesai.'}
             {order.status === 'Selesai' &&
-              (Number(order.sisa_pembayaran) > 0 ? 'Lunasi sisa tagihan melalui bagian pembayaran sebelum mencatat pengambilan.' : 'Cucian selesai dan siap diambil. Catat pengambilan ketika pelanggan datang.')}
-            {order.status === 'Diambil' && 'Order telah selesai dan diambil oleh pelanggan.'}
+              (isAntarJemput(order)
+                ? 'Cucian selesai dan siap diantar kurir ke alamat pelanggan. Catat pengantaran setelah sampai.'
+                : 'Cucian selesai dan siap diambil. Catat pengambilan ketika pelanggan datang.')}
+            {order.status === 'Diambil' &&
+              (isAntarJemput(order)
+                ? 'Order telah selesai dan diantar ke pelanggan.'
+                : 'Order telah selesai dan diambil oleh pelanggan.')}
             {order.status === 'Dibatalkan' && 'Order telah dibatalkan (status akhir).'}
           </div>
         </div>
@@ -207,7 +213,7 @@ export function AdminOrderDetailPage() {
               onClick={() => handleStatusTransition('ambil')}
               className="inline-flex items-center gap-1.5 rounded-xl bg-navy px-5 py-2.5 text-sm font-bold text-white hover:bg-aqua-deep disabled:opacity-50 cursor-pointer"
             >
-              <ShoppingBag className="h-4 w-4" /> Catat Diambil
+              <ShoppingBag className="h-4 w-4" /> {labelAksiAkhir(order)} 
             </button>
           )}
         </div>

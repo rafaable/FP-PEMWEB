@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { apiFetch } from '../../utils/api';
 import { formatRupiah, formatTanggal, formatTanggalWaktu } from '../../utils/format';
+import { isAntarJemput, labelStatus } from '../../utils/statusLabel';
 import { StatusBadge, PaymentBadge } from '../../components/StatusBadge';
 import { ErrorBanner, LoadingSpinner } from '../../components/StateViews';
 
@@ -120,13 +121,17 @@ export function CustomerOrderDetailPage() {
                 </div>
                 <p className="text-sm text-deep mt-0.5">
                   {order.status === 'Selesai'
-                    ? 'Cucian kamu sudah selesai dan siap diambil di outlet.'
+                    ? (isAntarJemput(order)
+                        ? 'Cucian kamu sudah selesai dan akan diantar kurir ke alamatmu.'
+                        : 'Cucian kamu sudah selesai dan siap diambil di outlet.')
                     : order.status === 'Diproses'
                     ? 'Cucian sedang dalam proses pengerjaan oleh tim BUIH.'
                     : order.status === 'Diterima'
                     ? 'Order telah diterima dan menunggu proses penimbangan/pencucian.'
                     : order.status === 'Diambil'
-                    ? 'Cucian telah selesai dan diambil pelanggan.'
+                    ? (isAntarJemput(order)
+                        ? 'Cucian telah selesai dan diantar ke alamatmu.'
+                        : 'Cucian telah selesai dan diambil pelanggan.')
                     : 'Order ini telah dibatalkan.'}
                 </p>
               </div>
@@ -139,7 +144,7 @@ export function CustomerOrderDetailPage() {
               {steps.map((step, index) => (
                 <li key={step} aria-current={!cancelled && index === currentStep ? 'step' : undefined}
                   className={`rounded-xl border p-3 text-center text-xs font-semibold ${index <= currentStep ? 'border-cyan-200 bg-sky text-navy' : 'border-line text-muted'}`}>
-                  <span className="block mb-1">{index <= currentStep ? '✓' : index + 1}</span>{step}
+                  <span className="block mb-1">{index <= currentStep ? '✓' : index + 1}</span>{labelStatus(step, order)}
                 </li>
               ))}
             </ol>
@@ -393,7 +398,7 @@ export function CustomerOrderDetailPage() {
               </div>
               <div className="flex justify-between items-center">
                 <span className="text-muted">Status</span>
-                <StatusBadge status={order.status} />
+                <StatusBadge status={order.status} order={order} />
               </div>
             </div>
 
