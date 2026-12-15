@@ -39,8 +39,8 @@ router.get('/', async (req, res, next) => {
       id_pelanggan,
     } = req.query;
 
-    const pageNum = Math.max(1, Number(page) || 1);
-    const limitNum = Math.min(100, Math.max(1, Number(limit) || 10));
+    const pageNum = Math.max(1, Math.trunc(Number(page)) || 1);
+    const limitNum = Math.min(100, Math.max(1, Math.trunc(Number(limit)) || 10));
 
     const baseScopeWhere = {};
     if (req.user.role === 'PELANGGAN') {
@@ -81,6 +81,8 @@ router.get('/', async (req, res, next) => {
     else if (sort === 'total_desc') orderBy = { total_harga: 'desc' };
     else if (sort === 'total_asc') orderBy = { total_harga: 'asc' };
     else if (sort === 'selesai_asc') orderBy = { estimasi_selesai: 'asc' };
+
+    orderBy = [orderBy, { id_order: 'asc' }];
 
     const [pengaturan, statusGroups] = await Promise.all([
       prisma.pengaturan.findUnique({ where: { id_pengaturan: 1 } }),

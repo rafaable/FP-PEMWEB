@@ -127,7 +127,7 @@ async function transitionOrderStatus({ req, expectedFrom, nextStatus, keterangan
     const err = new Error(
       `Transisi status tidak sah: order berstatus "${existing.status}" tidak dapat diubah menjadi "${nextStatus}".`
     );
-    err.statusCode = 400;
+    err.statusCode = existing.status === nextStatus ? 409 : 400;
     throw err;
   }
 
@@ -150,6 +150,22 @@ async function transitionOrderStatus({ req, expectedFrom, nextStatus, keterangan
       const err = new Error('Status order sudah berubah oleh proses lain.');
       err.statusCode = 409;
       throw err;
+    }
+
+    if (nextStatus === 'Diproses') {
+      const details = await tx.detailOrder.findMany({
+        where: { id_order: existing.id_order },
+        include: { layanan: true },
+      });
+      const missingWeight = details.some((detail) =>
+        detail.layanan.tipe_layanan === 'Kiloan' &&
+        (detail.berat_aktual == null || toNumber(detail.berat_aktual) <= 0)
+      );
+      if (missingWeight) {
+        const err = new Error('Timbang dulu cucian kiloan.');
+        err.statusCode = 400;
+        throw err;
+      }
     }
 
     await tx.logStatus.create({
