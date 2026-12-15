@@ -51,7 +51,15 @@ if (process.argv.includes('--integration')) {
     assert.equal((await action('ambil')).status,400); await unchanged(before);
     assert.equal((await action('selesai')).status,200); assert.equal((await snapshot()).log_statuses.length,before.log_statuses.length+1);
     before=await snapshot(); assert.equal((await action('ambil',{jumlah_bayar:before.sisa_pembayaran+1,metode:'Tunai'})).status,400); await unchanged(before);
-    assert.equal((await action('ambil')).status,200); assert.equal((await snapshot()).log_statuses.length,before.log_statuses.length+1);
+    assert.equal((await action('ambil')).status,400); await unchanged(before);
+    assert.equal((await action('ambil',{jumlah_bayar:before.sisa_pembayaran/2,metode:'Tunai'})).status,400); await unchanged(before);
+    const picked=await action('ambil',{jumlah_bayar:before.sisa_pembayaran,metode:'Tunai'});
+    assert.equal(picked.status,200,JSON.stringify(picked.body));
+    const afterPickup=await snapshot();
+    assert.equal(afterPickup.status,'Diambil');
+    assert.equal(afterPickup.sisa_pembayaran,0);
+    assert.equal(afterPickup.log_statuses.length,before.log_statuses.length+1);
+    assert.equal(afterPickup.pembayarans.length,before.pembayarans.length+1);
     const cancelled=await create(); assert.equal((await req(`/orders/${cancelled.id_order}/batal`,employee,'PATCH')).status,200);
     const history=await req('/orders?status=riwayat&period=7d&limit=1&page=1',customer);assert.equal(history.status,200);assert.ok(history.body.data.every(x=>['Diambil','Dibatalkan'].includes(x.status)));assert.equal(history.body.data.length,1);
     for(const id of ids){const r=await req(`/orders?status=riwayat&search=${encodeURIComponent((await prisma.order.findUnique({where:{id_order:id}})).kode_order)}`,customer);assert.equal(r.body.pagination.total,1);}
