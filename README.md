@@ -1,43 +1,60 @@
-# BUIH Laundry — Sistem Informasi Manajemen Laundry
+# BUIH Laundry: Sistem Informasi Manajemen Laundry
 
-Proyek Akhir Pemrograman Web (ET234305 · Semester 3 · Departemen Teknologi Informasi ITS).
+Laporan Proyek Akhir Mata Kuliah Pemrograman Web (ET234305)
+Semester 3, Departemen Teknologi Informasi, Institut Teknologi Sepuluh Nopember
 
-Aplikasi web terintegrasi berbasis **React + Vite + Tailwind CSS** (Frontend) dan **Node.js + Express + Prisma + PostgreSQL** (Backend) untuk mengelola seluruh alur operasional bisnis laundry dari pemesanan hingga pengambilan dan rekap laporan.
+BUIH Laundry adalah aplikasi web yang kami buat untuk membantu pengelolaan usaha laundry, mulai dari pelanggan memesan, cucian dikerjakan, dibayar, diambil, sampai pembuatan laporan. Bagian tampilan (frontend) kami buat menggunakan **React**, **Vite**, dan **Tailwind CSS**, sedangkan bagian server (backend) menggunakan **Node.js**, **Express**, **Prisma**, dan database **PostgreSQL**.
 
 ---
 
-## 1. Analisis Masalah & Proses Bisnis
+## 1. Analisis Masalah dan Proses Bisnis
 
-### Latar Belakang
+### 1.1 Latar Belakang
 
-Pengelolaan usaha laundry melibatkan beberapa proses, mulai dari pencatatan pesanan, pengelolaan layanan, pemantauan pengerjaan, hingga pembayaran dan pengambilan cucian. Jika setiap proses dikelola secara terpisah, pencatatan data dan pemantauan pesanan dapat menjadi kurang terorganisasi.
+Usaha laundry memiliki banyak kegiatan yang harus dicatat setiap hari, seperti menerima pesanan, menentukan harga layanan, memantau cucian yang sedang dikerjakan, menerima pembayaran, hingga mencatat cucian yang sudah diambil. Jika semua kegiatan tersebut masih dicatat secara terpisah atau manual, data mudah tercecer dan pemilik usaha akan kesulitan mengetahui kondisi pesanan secara cepat.
 
-BUIH Laundry dikembangkan sebagai sistem informasi yang mengintegrasikan proses tersebut dalam satu aplikasi. Pelanggan dapat melakukan pemesanan dan memantau status cucian, sedangkan karyawan dapat mengelola operasional serta memantau laporan melalui dashboard.
+Berdasarkan masalah tersebut, kami membuat BUIH Laundry sebagai aplikasi yang menggabungkan seluruh proses tersebut dalam satu tempat. Melalui aplikasi ini, pelanggan dapat memesan layanan dan melihat status cuciannya sendiri, sedangkan karyawan dapat mengelola pesanan dan melihat laporan melalui halaman dashboard.
 
-### Pengguna Aplikasi
+### 1.2 Pengguna Aplikasi
 
-1. **Pelanggan (`PELANGGAN`)**: Membuat order layanan kiloan maupun satuan (paket Reguler atau Express), memantau status cucian secara real-time, melihat rincian biaya/denda, dan mencetak nota pengambilan.
-2. **Karyawan (`KARYAWAN`)**: Mengelola seluruh operasional melalui area `/admin` — menerima order walk-in, menimbang berat aktual cucian kiloan, memperbarui status order sesuai alur yang sah, mencatat pembayaran bertahap (Tunai/QRIS/Transfer), mengelola tarif layanan, memantau pelanggan, serta memonitor dashboard dan rekap harian/bulanan.
+Aplikasi ini memiliki dua jenis pengguna, yaitu:
 
-### Alur Status Order (5 Status + Percabangan Keputusan)
+1. **Pelanggan**
+   Pelanggan dapat membuat pesanan untuk layanan kiloan maupun satuan dengan pilihan paket Reguler atau Express. Pelanggan juga dapat melihat status cucian, melihat rincian biaya dan denda (jika ada), serta mencetak nota pengambilan.
 
-- **`Diterima`** → Karyawan memulai pengerjaan (**`Diproses`**) atau membatalkan order (**`Dibatalkan`**).
-- **`Diproses`** → Karyawan menandai selesai (**`Selesai`**). *Order berstatus `Diproses` tidak dapat kembali ke `Diterima` atau langsung ke `Diambil`.*
-- **`Selesai`** → Karyawan mencatat pengambilan cucian (**`Diambil`**).
-- **`Diambil`** & **`Dibatalkan`** → Status akhir (hanya dapat dilihat).
+2. **Karyawan**
+   Karyawan mengelola kegiatan operasional melalui halaman admin. Tugas karyawan di dalam aplikasi antara lain menerima pesanan langsung di tempat (walk-in), menimbang berat cucian kiloan, mengubah status pesanan, mencatat pembayaran (bisa dicicil, dengan metode Tunai, QRIS, atau Transfer), mengatur harga layanan, melihat data pelanggan, serta memantau dashboard dan rekap laporan harian maupun bulanan.
 
-### Aturan Bisnis Utama
+### 1.3 Alur Status Pesanan
 
-- **Batas Layanan Kiloan**: Minimal **1 kg** dan maksimal **50 kg** total berat layanan kiloan dalam satu order (divalidasi di frontend dan backend).
-- **Paket Layanan**: Tersedia **Reguler** dan **Express** untuk layanan **Kiloan** maupun **Satuan**.
-- **Batas Pengambilan & Denda**: Batas pengambilan tanpa denda adalah **7 hari** setelah tanggal selesai (`tgl_selesai`). Mulai hari ke-8 dikenakan denda **Rp2.000/hari** dengan batas maksimal **50% dari subtotal order**.
-- **Pembatasan Perpindahan Status**: Perubahan status order harus mengikuti alur yang telah ditentukan. Order yang sudah mencapai status akhir tidak dapat diproses kembali.
-- **Pencegahan Tindakan Ganda**: Sistem memeriksa kondisi data sebelum menjalankan tindakan agar perubahan yang sudah dilakukan atau bertentangan dengan kondisi order tidak diproses kembali.
-- **Transaksi Database & Audit Log**: Pembuatan order dan setiap perubahan status dijalankan dalam `prisma.$transaction` untuk menjamin konsistensi antara `Order`, `DetailOrder`, `Pembayaran`, dan `LogStatus`. Jika aksi gagal, seluruh perubahan dari aksi tersebut dibatalkan.
+Setiap pesanan memiliki lima kemungkinan status. Perubahan status harus mengikuti urutan berikut:
+
+| Status Saat Ini | Bisa Diubah Menjadi | Keterangan |
+|---|---|---|
+| Diterima | Diproses atau Dibatalkan | Pesanan baru masuk dan belum dikerjakan. |
+| Diproses | Selesai | Cucian sedang dikerjakan. Status ini tidak bisa kembali ke Diterima dan tidak bisa langsung menjadi Diambil. |
+| Selesai | Diambil | Cucian sudah selesai dan menunggu diambil pelanggan. |
+| Diambil | (tidak bisa diubah) | Pesanan sudah selesai sepenuhnya. |
+| Dibatalkan | (tidak bisa diubah) | Pesanan dibatalkan. |
+
+Status **Diambil** dan **Dibatalkan** merupakan status akhir, sehingga pesanan dengan status tersebut hanya bisa dilihat dan tidak dapat diubah lagi.
+
+### 1.4 Aturan Bisnis
+
+Aturan yang kami terapkan di dalam aplikasi adalah sebagai berikut:
+
+- **Batas berat layanan kiloan.** Total berat cucian kiloan dalam satu pesanan minimal 1 kg dan maksimal 50 kg. Aturan ini dicek di sisi tampilan dan di sisi server.
+- **Pilihan paket.** Layanan kiloan dan satuan sama-sama memiliki paket Reguler dan Express.
+- **Batas pengambilan dan denda.** Pelanggan diberi waktu 7 hari sejak cucian selesai untuk mengambil cucian tanpa denda. Mulai hari ke-8, pelanggan dikenakan denda Rp2.000 per hari, dengan jumlah denda paling banyak 50% dari total harga pesanan.
+- **Urutan status harus sesuai.** Status pesanan hanya bisa diubah sesuai alur pada bagian 1.3. Pesanan yang sudah berada di status akhir tidak bisa diproses lagi.
+- **Mencegah tindakan ganda.** Sebelum menjalankan suatu aksi, sistem memeriksa kondisi pesanan terlebih dahulu. Dengan begitu, aksi yang sudah pernah dilakukan atau tidak sesuai dengan kondisi pesanan tidak akan dijalankan dua kali.
+- **Penyimpanan data yang aman dan riwayat perubahan.** Saat membuat pesanan atau mengubah status, beberapa data (pesanan, rincian pesanan, pembayaran, dan riwayat status) disimpan sekaligus dalam satu proses. Jika ada salah satu bagian yang gagal, semua perubahan pada proses tersebut dibatalkan agar data tetap sesuai. Setiap perubahan status juga dicatat sebagai riwayat.
 
 ---
 
 ## 2. Entity Relationship Diagram (ERD)
+
+Berikut adalah rancangan database yang kami gunakan:
 
 ```mermaid
 erDiagram
@@ -126,56 +143,66 @@ erDiagram
     }
 ```
 
-Relasi `ORDERS` dan `LAYANAN` dihubungkan melalui tabel `DETAIL_ORDER`. Tabel ini menyimpan rincian layanan yang digunakan pada setiap order, sehingga satu order dapat memiliki beberapa layanan dan satu layanan dapat digunakan pada beberapa order.
+Penjelasan singkat setiap tabel:
+
+- **PELANGGAN** menyimpan data akun pelanggan.
+- **KARYAWAN** menyimpan data akun karyawan yang mengelola laundry.
+- **LAYANAN** menyimpan daftar layanan laundry beserta paket, harga, dan perkiraan lama pengerjaan.
+- **ORDERS** menyimpan data utama setiap pesanan, seperti kode pesanan, tanggal masuk, status, dan total harga.
+- **DETAIL_ORDER** menyimpan rincian layanan apa saja yang dipesan dalam satu pesanan.
+- **PEMBAYARAN** menyimpan catatan pembayaran untuk setiap pesanan. Satu pesanan bisa memiliki lebih dari satu pembayaran karena pembayaran boleh dicicil.
+- **LOG_STATUS** menyimpan riwayat perubahan status pesanan beserta karyawan yang mengubahnya.
+
+Tabel **ORDERS** dan **LAYANAN** dihubungkan melalui tabel **DETAIL_ORDER**. Dengan cara ini, satu pesanan bisa berisi beberapa layanan, dan satu layanan juga bisa dipakai di banyak pesanan.
 
 ---
 
-## 3. Aturan dan Implementasi Sistem
+## 3. Penerapan Sistem
 
-### 3.1 Aturan Bisnis dan Transaksi Database
+### 3.1 Penerapan Aturan Bisnis di Server
 
-Aturan bisnis diterapkan pada backend untuk menjaga konsistensi data dan memastikan setiap proses berjalan sesuai ketentuan. Beberapa pemeriksaan yang diterapkan meliputi:
+Aturan bisnis kami terapkan di sisi server (backend) agar data yang tersimpan selalu sesuai ketentuan, meskipun ada yang mencoba mengirim data langsung tanpa melalui tampilan aplikasi. Pengecekan yang dilakukan server antara lain:
 
-- Validasi perpindahan status berdasarkan status order saat ini.
-- Pemeriksaan batas berat layanan kiloan berdasarkan data order yang tersimpan.
-- Pemeriksaan pembayaran dan kondisi order untuk mencegah pencatatan atau tindakan yang bertentangan.
-- Penggunaan transaksi database untuk menggabungkan beberapa perubahan data dalam satu proses.
+- Mengecek apakah perubahan status sesuai dengan status pesanan saat ini.
+- Mengecek apakah berat cucian kiloan masih dalam batas 1 sampai 50 kg.
+- Mengecek kondisi pembayaran dan pesanan agar tidak ada pencatatan yang bertentangan, misalnya membayar melebihi sisa tagihan.
+- Menyimpan beberapa perubahan data sekaligus dalam satu proses, sehingga data tidak tersimpan setengah-setengah jika terjadi kesalahan.
 
-Setiap perubahan status juga dicatat pada tabel `LOG_STATUS` sebagai riwayat perubahan order.
+Setiap kali status pesanan berubah, perubahan tersebut juga dicatat ke tabel **LOG_STATUS** sebagai riwayat.
 
-### 3.2 Implementasi API Express
+### 3.2 Pembuatan API dengan Express
 
-Backend menggunakan Express untuk menyediakan REST API yang menghubungkan frontend dengan database PostgreSQL melalui Prisma.
+Server kami buat menggunakan Express. Server ini berfungsi sebagai penghubung antara tampilan aplikasi dengan database PostgreSQL. Untuk mengakses database, kami menggunakan Prisma.
 
-Operasi API mencakup:
+Fitur yang disediakan server mencakup empat operasi dasar (CRUD):
 
-- **Create**: Membuat data order, pembayaran, dan data lain yang diperlukan.
-- **Read**: Mengambil daftar serta detail data berdasarkan parameter yang diberikan.
-- **Update**: Memperbarui data dan status order sesuai aturan bisnis.
-- **Delete**: Menghapus data yang diizinkan berdasarkan aturan aplikasi.
+- **Create (menambah data)**, misalnya membuat pesanan baru dan mencatat pembayaran.
+- **Read (menampilkan data)**, misalnya menampilkan daftar pesanan atau detail satu pesanan.
+- **Update (mengubah data)**, misalnya mengubah status pesanan sesuai aturan.
+- **Delete (menghapus data)**, untuk data yang memang boleh dihapus.
 
-Endpoint daftar utama dilengkapi dengan fitur pencarian, filter, pengurutan, dan pagination untuk mempermudah pengelolaan data. Data pilihan untuk dropdown, seperti layanan, diperoleh melalui endpoint backend.
+Pada halaman daftar data, kami juga menyediakan fitur pencarian, filter, pengurutan, dan pembagian halaman (pagination) agar data lebih mudah dicari dan dikelola. Pilihan pada menu dropdown, seperti daftar layanan, juga diambil langsung dari server sehingga selalu sesuai dengan data terbaru.
 
-### 3.3 Implementasi Frontend React
+### 3.3 Pembuatan Tampilan dengan React
 
-Frontend dibangun menggunakan React, React Router, Vite, dan Tailwind CSS. Antarmuka aplikasi dibagi berdasarkan kebutuhan pengguna, yaitu:
+Tampilan aplikasi kami buat menggunakan React, React Router, Vite, dan Tailwind CSS. Halaman aplikasi dibagi menjadi beberapa bagian sesuai penggunanya:
 
-- **Halaman Publik**: Menampilkan informasi dan layanan BUIH Laundry.
-- **Halaman Pelanggan**: Menyediakan fitur pemesanan, pemantauan status, detail order, pembayaran, dan nota.
-- **Halaman Admin**: Menyediakan fitur pengelolaan order, pelanggan, pembayaran, layanan, dan laporan.
-- **Dashboard Admin**: Menampilkan ringkasan data dan kondisi operasional laundry.
+- **Halaman Publik**, berisi informasi tentang BUIH Laundry dan daftar layanan yang bisa dilihat siapa saja.
+- **Halaman Pelanggan**, berisi fitur pemesanan, melihat status pesanan, detail pesanan, pembayaran, dan nota.
+- **Halaman Admin**, berisi fitur untuk mengelola pesanan, pelanggan, pembayaran, layanan, dan laporan.
+- **Dashboard Admin**, berisi ringkasan kondisi operasional laundry.
 
-Implementasi frontend menggunakan komponen React, props, `useState`, `useEffect`, serta Fetch API untuk mengelola tampilan dan komunikasi dengan backend.
+Dalam pembuatannya, kami menggunakan komponen React, props, `useState`, `useEffect`, dan Fetch API untuk mengambil serta mengirim data ke server.
 
-Antarmuka juga menangani kondisi loading, data kosong, pesan error, serta validasi yang dikirimkan oleh API.
+Kami juga memperhatikan kondisi-kondisi khusus pada tampilan, seperti saat data sedang dimuat (loading), saat data kosong, saat terjadi kesalahan, dan saat data yang diisi pengguna tidak sesuai aturan, sehingga pengguna selalu mendapat informasi yang jelas.
 
-### 3.4 Dashboard Monitoring
+### 3.4 Dashboard Pemantauan
 
-Dashboard admin menampilkan ringkasan data order berdasarkan status dan informasi operasional lainnya. Data dashboard diperbarui secara otomatis setiap **10 detik** untuk menampilkan kondisi terbaru.
+Dashboard admin menampilkan ringkasan jumlah pesanan berdasarkan status beserta informasi operasional lainnya. Data pada dashboard diperbarui secara otomatis setiap **10 detik**, sehingga karyawan dapat melihat kondisi terbaru tanpa perlu memuat ulang halaman.
 
 ---
 
-## 4. Struktur Direktori
+## 4. Struktur Folder Proyek
 
 ```text
 FP-Pemweb/
@@ -219,35 +246,39 @@ FP-Pemweb/
 └── package.json
 ```
 
-Folder `assets/` digunakan untuk menyimpan tangkapan layar aplikasi dan bukti pengujian yang disertakan dalam dokumentasi proyek.
+Keterangan singkat:
+
+- Folder **backend** berisi kode server, rancangan database (Prisma), dan file pengujian.
+- Folder **frontend** berisi kode tampilan aplikasi yang dibagi menjadi halaman publik, pelanggan, dan admin.
+- Folder **assets** berisi tangkapan layar aplikasi dan bukti pengujian yang digunakan dalam laporan ini.
 
 ---
 
 ## 5. Cara Menjalankan Aplikasi
 
-### Prasyarat
+### 5.1 Yang Perlu Disiapkan
 
-- Node.js v20+ & npm
-- PostgreSQL (lokal atau Neon)
+- Node.js versi 20 atau lebih baru, beserta npm
+- Database PostgreSQL (bisa dipasang di komputer sendiri atau menggunakan layanan Neon)
 
-### Langkah Setup
+### 5.2 Langkah-langkah
 
-1. **Install dependencies**:
+1. **Pasang semua library yang dibutuhkan**
 
    ```bash
    npm --prefix backend install
    npm --prefix frontend install
    ```
 
-2. **Konfigurasi Environment Backend**:
+2. **Atur koneksi database**
 
-   Salin `backend/.env.example` menjadi `backend/.env` dan sesuaikan `DATABASE_URL` PostgreSQL Anda:
+   Salin file `backend/.env.example` menjadi `backend/.env`, lalu isi `DATABASE_URL` dengan alamat database PostgreSQL yang digunakan.
 
    ```bash
    cp backend/.env.example backend/.env
    ```
 
-3. **Migrasi & Seed Database**:
+3. **Siapkan tabel database dan isi data awal**
 
    ```bash
    npm --prefix backend run db:generate
@@ -255,96 +286,99 @@ Folder `assets/` digunakan untuk menyimpan tangkapan layar aplikasi dan bukti pe
    npm --prefix backend run db:seed
    ```
 
-4. **Jalankan Backend & Frontend**:
+4. **Jalankan server dan tampilan aplikasi**
 
    ```bash
-   # Terminal 1 - Backend (http://localhost:5000)
+   # Terminal 1: menjalankan server (http://localhost:5000)
    npm run dev:backend
 
-   # Terminal 2 - Frontend (http://localhost:5173)
+   # Terminal 2: menjalankan tampilan (http://localhost:5173)
    npm run dev:frontend
    ```
 
-### Akun Demo Hasil Seed
+   Setelah keduanya berjalan, aplikasi dapat dibuka melalui browser di alamat `http://localhost:5173`.
 
-- **Pelanggan**: `nabila@mail.com` / `pelanggan123`
-- **Karyawan**: `rizki@buihlaundry.id` / `karyawan123`
+### 5.3 Akun untuk Mencoba Aplikasi
 
-### Menjalankan Pengujian
+Akun berikut sudah tersedia setelah langkah pengisian data awal (seed):
+
+| Peran | Email | Password |
+|---|---|---|
+| Pelanggan | `nabila@mail.com` | `pelanggan123` |
+| Karyawan | `rizki@buihlaundry.id` | `karyawan123` |
+
+### 5.4 Menjalankan Pengujian Otomatis
 
 ```bash
-# Unit test aturan bisnis (denda & perhitungan order)
+# Menguji aturan bisnis (perhitungan denda dan total harga pesanan)
 node backend/tests/rules.test.js
 
-# Integration test API & transaksi database (memerlukan DATABASE_URL aktif)
+# Menguji fitur server dan penyimpanan data (database harus sudah terhubung)
 npm --prefix backend test
 ```
 
 ---
 
-## 6. Kontribusi Anggota Kelompok
+## 6. Pembagian Tugas Anggota Kelompok
 
-| Anggota | Tanggung Jawab | Implementasi |
+| No | Nama | Bagian yang Dikerjakan |
 |---|---|---|
-| Anggota 1 | Silfi Rochmatul Auliyah | [Fitur dan bagian yang dikerjakan] |
-| Anggota 2 | Salsabila Rafa Syafira | [Fitur dan bagian yang dikerjakan] |
-| Anggota 3 | Ndaru Satria | [Fitur dan bagian yang dikerjakan] |
-| Anggota 4 | Nayla Aisha Hanifa | [Fitur dan bagian yang dikerjakan] |
+| 1 | Silfi Rochmatul Auliyah | [Isi fitur dan bagian yang dikerjakan] |
+| 2 | Salsabila Rafa Syafira | [Isi fitur dan bagian yang dikerjakan] |
+| 3 | Ndaru Satria | [Isi fitur dan bagian yang dikerjakan] |
+| 4 | Nayla Aisha Hanifa | [Isi fitur dan bagian yang dikerjakan] |
 
 ---
 
+## 7. Tampilan Aplikasi
 
-## 7. Tangkapan Layar Aplikasi
+Bagian ini berisi tangkapan layar dari halaman dan fitur utama BUIH Laundry yang sudah kami buat. Semua gambar disimpan di folder `assets/screenshots/`.
 
-Bagian ini menampilkan implementasi antarmuka dan fitur utama BUIH Laundry. Tangkapan layar digunakan sebagai dokumentasi halaman dan fitur yang telah dikembangkan.
+### 7.1 Halaman Utama (Landing Page)
 
-Seluruh gambar disimpan pada folder `assets/screenshots/`.
-
-### 7.1 Landing Page
-
-Menampilkan halaman utama BUIH Laundry yang berisi pengenalan aplikasi, informasi layanan, dan akses menuju halaman lainnya.
+Halaman pertama yang dilihat pengunjung. Berisi pengenalan BUIH Laundry, informasi layanan, dan tombol menuju halaman lainnya.
 
 ![Landing Page](assets/screenshots/shared/landing-page.png)
 
-### 7.2 Halaman Layanan Publik
+### 7.2 Halaman Daftar Layanan
 
-Menampilkan daftar layanan laundry beserta informasi paket dan harga yang tersedia.
+Menampilkan daftar layanan laundry beserta paket dan harganya.
 
 ![Halaman Layanan](assets/screenshots/shared/public-services.png)
 
-### 7.3 Login dan Registrasi
+### 7.3 Halaman Masuk dan Daftar Akun
 
-Menampilkan halaman autentikasi yang digunakan pelanggan untuk masuk atau membuat akun.
+Halaman yang digunakan pelanggan untuk masuk ke akunnya atau membuat akun baru.
 
 ![Halaman Login](assets/screenshots/anggota-1/login.png)
 
 ![Halaman Register](assets/screenshots/anggota-1/register.png)
 
-### 7.4 Dashboard dan Profil Pelanggan
+### 7.4 Beranda dan Profil Pelanggan
 
-Menampilkan halaman utama pelanggan serta informasi profil akun yang digunakan.
+Halaman utama pelanggan setelah masuk, serta halaman yang menampilkan data profil akun.
 
 ![Dashboard Pelanggan](assets/screenshots/anggota-1/customer-home.png)
 
 ![Profil Pelanggan](assets/screenshots/anggota-1/customer-profile.png)
 
-### 7.5 Formulir Pembuatan Order
+### 7.5 Formulir Pemesanan
 
-Menampilkan formulir pemesanan laundry yang digunakan pelanggan untuk memilih layanan dan memasukkan informasi pesanan.
+Formulir yang digunakan pelanggan untuk memilih layanan dan mengisi data pesanan.
 
 ![Form Pembuatan Order](assets/screenshots/anggota-2/create-order.png)
 
-### 7.6 Pengelolaan Pelanggan dan Order Walk-in
+### 7.6 Pengelolaan Pelanggan dan Pesanan Walk-in
 
-Menampilkan fitur admin untuk mengelola informasi pelanggan serta membuat pesanan secara langsung.
+Halaman admin untuk melihat dan mengelola data pelanggan, serta membuat pesanan untuk pelanggan yang datang langsung ke tempat.
 
 ![Pengelolaan Pelanggan](assets/screenshots/anggota-2/admin-customers.png)
 
 ![Order Walk-in](assets/screenshots/anggota-2/admin-walkin-order.png)
 
-### 7.7 Detail dan Tracking Order
+### 7.7 Daftar, Detail, dan Status Pesanan
 
-Menampilkan rincian pesanan, status pengerjaan, serta riwayat perubahan status order.
+Halaman yang menampilkan daftar pesanan pelanggan, rincian setiap pesanan, serta riwayat perubahan statusnya.
 
 ![Daftar Order Pelanggan](assets/screenshots/anggota-3/customer-orders.png)
 
@@ -354,25 +388,25 @@ Menampilkan rincian pesanan, status pengerjaan, serta riwayat perubahan status o
 
 ### 7.8 Informasi Denda
 
-Menampilkan informasi denda keterlambatan pengambilan laundry berdasarkan ketentuan yang diterapkan sistem.
+Tampilan informasi denda jika pelanggan terlambat mengambil cucian.
 
 ![Informasi Denda](assets/screenshots/anggota-3/order-fine.png)
 
 ### 7.9 Dashboard Admin
 
-Menampilkan ringkasan kondisi operasional laundry berdasarkan data pesanan dan status pengerjaan.
+Ringkasan kondisi operasional laundry berdasarkan data pesanan dan status pengerjaan.
 
 ![Dashboard Admin](assets/screenshots/anggota-4/admin-dashboard.png)
 
 ### 7.10 Pengelolaan Layanan
 
-Menampilkan fitur admin untuk melihat dan mengelola informasi layanan laundry.
+Halaman admin untuk melihat, menambah, dan mengubah data layanan laundry.
 
 ![Pengelolaan Layanan](assets/screenshots/anggota-4/admin-services.png)
 
-### 7.11 Pembayaran dan Nota Order
+### 7.11 Pembayaran dan Nota Pesanan
 
-Menampilkan informasi pembayaran, rincian transaksi, serta nota pesanan pelanggan.
+Tampilan pencatatan pembayaran, rincian transaksi, dan nota pesanan untuk pelanggan.
 
 ![Bagian Pembayaran](assets/screenshots/anggota-4/payment-section.png)
 
@@ -380,195 +414,188 @@ Menampilkan informasi pembayaran, rincian transaksi, serta nota pesanan pelangga
 
 ### 7.12 Rekap Laporan
 
-Menampilkan rekap data operasional laundry berdasarkan periode yang dipilih.
+Rekap data operasional laundry berdasarkan periode yang dipilih (harian atau bulanan).
 
 ![Rekap Laporan](assets/screenshots/anggota-4/admin-recap.png)
 
 ### 7.13 Pengaturan Admin
 
-Menampilkan halaman pengaturan yang digunakan admin untuk mengelola informasi akun atau konfigurasi yang tersedia.
+Halaman pengaturan untuk mengelola informasi akun atau pengaturan lain yang tersedia bagi admin.
 
 ![Pengaturan Admin](assets/screenshots/anggota-1/admin-settings.png)
-
 
 ---
 
 ## 8. Pengujian Aplikasi
 
-Pengujian dilakukan untuk memastikan fitur dan proses bisnis BUIH Laundry berjalan sesuai dengan aturan yang telah ditentukan. Setiap pengujian mencakup skenario, hasil pengujian aktual, dan bukti berupa tangkapan layar.
+Pengujian dilakukan untuk memastikan setiap fitur berjalan dengan benar dan sesuai dengan aturan bisnis yang sudah ditentukan. Setiap pengujian berisi skenario yang dicoba, hasil yang didapat, dan tangkapan layar sebagai bukti. Semua bukti pengujian disimpan di folder `assets/testing/`.
 
-Seluruh bukti pengujian disimpan pada folder `assets/testing/`.
+### 8.1 Pengujian Login dan Hak Akses
 
-### 8.1 Pengujian Autentikasi dan Hak Akses
+#### 8.1.1 Login dengan Data yang Benar
 
-#### 8.1.1 Login dengan Kredensial Valid
+**Skenario:** Pelanggan memasukkan email dan password yang sesuai dengan akun yang sudah terdaftar.
 
-**Skenario:** Pelanggan memasukkan email dan password yang sesuai dengan akun terdaftar.
-
-**Hasil Pengujian:** [Isi hasil aktual pengujian, misalnya sistem berhasil memverifikasi akun dan mengarahkan pelanggan ke dashboard.]
+**Hasil:** [Isi hasil pengujian, misalnya: login berhasil dan pelanggan diarahkan ke halaman beranda.]
 
 ![Pengujian Login Berhasil](assets/testing/anggota-1/positive-login.png)
 
-#### 8.1.2 Login dengan Kredensial Tidak Valid
+#### 8.1.2 Login dengan Data yang Salah
 
-**Skenario:** Pengguna memasukkan email atau password yang tidak sesuai.
+**Skenario:** Pengguna memasukkan email atau password yang salah.
 
-**Hasil Pengujian:** [Isi hasil aktual pengujian.]
+**Hasil:** [Isi hasil pengujian.]
 
 ![Pengujian Login Gagal](assets/testing/anggota-1/negative-login.png)
 
-#### 8.1.3 Validasi Hak Akses Berdasarkan Role
+#### 8.1.3 Pembatasan Akses Sesuai Peran
 
-**Skenario:** Pengguna mencoba mengakses halaman yang tidak sesuai dengan hak akses akunnya.
+**Skenario:** Pengguna mencoba membuka halaman yang bukan haknya, misalnya pelanggan mencoba membuka halaman admin.
 
-**Hasil Pengujian:** [Isi hasil aktual pengujian.]
+**Hasil:** [Isi hasil pengujian.]
 
 ![Pengujian Hak Akses](assets/testing/anggota-1/role-access.png)
 
+### 8.2 Pengujian Pembuatan Pesanan
 
-### 8.2 Pengujian Pembuatan Order
+#### 8.2.1 Membuat Pesanan dengan Data yang Benar
 
-#### 8.2.1 Pembuatan Order dengan Data Valid
+**Skenario:** Pelanggan mengisi formulir pemesanan sesuai ketentuan.
 
-**Skenario:** Pelanggan mengisi formulir pemesanan dengan informasi yang sesuai ketentuan.
-
-**Hasil Pengujian:** [Isi hasil aktual pengujian.]
+**Hasil:** [Isi hasil pengujian.]
 
 ![Pengujian Pembuatan Order Berhasil](assets/testing/anggota-2/positive-create-order.png)
 
-#### 8.2.2 Pembuatan Order dengan Data Tidak Valid
+#### 8.2.2 Membuat Pesanan dengan Data yang Salah
 
-**Skenario:** Pelanggan mengirimkan formulir pemesanan dengan data yang tidak memenuhi ketentuan.
+**Skenario:** Pelanggan mengirim formulir pemesanan dengan data yang tidak sesuai ketentuan.
 
-**Hasil Pengujian:** [Isi hasil aktual pengujian.]
+**Hasil:** [Isi hasil pengujian.]
 
 ![Pengujian Pembuatan Order Gagal](assets/testing/anggota-2/negative-create-order.png)
 
-#### 8.2.3 Validasi Berat Layanan Kiloan
+#### 8.2.3 Batas Berat Cucian Kiloan
 
-**Skenario:** Pengguna mencoba membuat order dengan berat di bawah 1 kg atau melebihi 50 kg.
+**Skenario:** Pengguna mencoba membuat pesanan dengan berat kurang dari 1 kg atau lebih dari 50 kg.
 
-**Hasil Pengujian:** [Isi hasil aktual pengujian.]
+**Hasil:** [Isi hasil pengujian.]
 
 ![Pengujian Validasi Berat](assets/testing/anggota-2/weight-validation.png)
 
-#### 8.2.4 Penyimpanan Data Order
+#### 8.2.4 Data Pesanan Tersimpan dengan Benar
 
-**Skenario:** Memeriksa data pesanan setelah proses pembuatan order berhasil dilakukan.
+**Skenario:** Mengecek data pesanan setelah pesanan berhasil dibuat.
 
-**Hasil Pengujian:** [Isi hasil aktual pengujian.]
+**Hasil:** [Isi hasil pengujian.]
 
 ![Pengujian Penyimpanan Order](assets/testing/anggota-2/order-saved.png)
 
-#### 8.2.5 Pencegahan Order Duplikat
+#### 8.2.5 Mencegah Pesanan Ganda
 
-**Skenario:** Pengguna mencoba melakukan tindakan yang dapat menyebabkan pesanan tercatat lebih dari satu kali.
+**Skenario:** Pengguna melakukan tindakan yang bisa membuat pesanan tercatat lebih dari satu kali, misalnya menekan tombol kirim berkali-kali.
 
-**Hasil Pengujian:** [Isi hasil aktual pengujian.]
+**Hasil:** [Isi hasil pengujian.]
 
 ![Pengujian Order Duplikat](assets/testing/anggota-2/duplicate-order.png)
 
-
 ### 8.3 Pengujian Perubahan Status dan Denda
 
-#### 8.3.1 Perubahan Status Sesuai Alur
+#### 8.3.1 Mengubah Status Sesuai Alur
 
-**Skenario:** Karyawan memperbarui status order mengikuti urutan perpindahan status yang diizinkan.
+**Skenario:** Karyawan mengubah status pesanan sesuai urutan yang diperbolehkan.
 
-**Hasil Pengujian:** [Isi hasil aktual pengujian.]
+**Hasil:** [Isi hasil pengujian.]
 
 ![Pengujian Perubahan Status Berhasil](assets/testing/anggota-3/positive-status-update.png)
 
-#### 8.3.2 Perubahan Status Tidak Valid
+#### 8.3.2 Mengubah Status Tidak Sesuai Alur
 
-**Skenario:** Karyawan mencoba mengubah status order melalui perpindahan status yang tidak diizinkan.
+**Skenario:** Karyawan mencoba mengubah status pesanan dengan urutan yang tidak diperbolehkan.
 
-**Hasil Pengujian:** [Isi hasil aktual pengujian.]
+**Hasil:** [Isi hasil pengujian.]
 
 ![Pengujian Perubahan Status Tidak Valid](assets/testing/anggota-3/negative-status-update.png)
 
 #### 8.3.3 Pencatatan Riwayat Status
 
-**Skenario:** Memeriksa riwayat setelah status order berhasil diperbarui.
+**Skenario:** Mengecek riwayat status setelah status pesanan berhasil diubah.
 
-**Hasil Pengujian:** [Isi hasil aktual pengujian.]
+**Hasil:** [Isi hasil pengujian.]
 
 ![Pengujian Riwayat Status](assets/testing/anggota-3/status-history.png)
 
 #### 8.3.4 Perhitungan Denda Keterlambatan
 
-**Skenario:** Memeriksa perhitungan denda pada order yang melewati batas waktu pengambilan.
+**Skenario:** Mengecek perhitungan denda pada pesanan yang sudah melewati batas waktu pengambilan.
 
-**Hasil Pengujian:** [Isi hasil aktual pengujian.]
+**Hasil:** [Isi hasil pengujian.]
 
 ![Pengujian Perhitungan Denda](assets/testing/anggota-3/fine-calculation.png)
 
-#### 8.3.5 Perlindungan Status Terminal
+#### 8.3.5 Pesanan dengan Status Akhir Tidak Bisa Diubah
 
-**Skenario:** Pengguna mencoba mengubah order yang sudah berada pada status terminal.
+**Skenario:** Pengguna mencoba mengubah pesanan yang sudah berstatus Diambil atau Dibatalkan.
 
-**Hasil Pengujian:** [Isi hasil aktual pengujian.]
+**Hasil:** [Isi hasil pengujian.]
 
 ![Pengujian Status Terminal](assets/testing/anggota-3/terminal-status.png)
 
-
 ### 8.4 Pengujian Pembayaran
 
-#### 8.4.1 Pembayaran dengan Data Valid
+#### 8.4.1 Mencatat Pembayaran dengan Data yang Benar
 
-**Skenario:** Karyawan mencatat pembayaran sesuai dengan sisa tagihan order.
+**Skenario:** Karyawan mencatat pembayaran sesuai dengan sisa tagihan pesanan.
 
-**Hasil Pengujian:** [Isi hasil aktual pengujian.]
+**Hasil:** [Isi hasil pengujian.]
 
 ![Pengujian Pembayaran Berhasil](assets/testing/anggota-1/positive-payment-api.png)
 
-#### 8.4.2 Pembayaran dengan Data Tidak Valid
+#### 8.4.2 Mencatat Pembayaran dengan Data yang Salah
 
-**Skenario:** Karyawan mencoba menyimpan pembayaran dengan nominal atau kondisi yang tidak memenuhi aturan sistem.
+**Skenario:** Karyawan mencoba menyimpan pembayaran dengan nominal atau kondisi yang tidak sesuai aturan.
 
-**Hasil Pengujian:** [Isi hasil aktual pengujian.]
+**Hasil:** [Isi hasil pengujian.]
 
 ![Pengujian Pembayaran Tidak Valid](assets/testing/anggota-1/negative-payment-api.png)
 
-#### 8.4.3 Kesesuaian Informasi Pembayaran pada Nota
+#### 8.4.3 Kesesuaian Data Pembayaran di Nota
 
-**Skenario:** Memeriksa kesesuaian informasi pembayaran yang tersimpan dengan informasi yang ditampilkan pada nota order.
+**Skenario:** Membandingkan data pembayaran yang tersimpan dengan yang tampil di nota pesanan.
 
-**Hasil Pengujian:** [Isi hasil aktual pengujian.]
+**Hasil:** [Isi hasil pengujian.]
 
 ![Pengujian Informasi Pembayaran pada Nota](assets/testing/anggota-4/receipt-payment.png)
 
-
 ### 8.5 Pengujian Dashboard dan Rekap Laporan
 
-#### 8.5.1 Ringkasan Order Berdasarkan Status
+#### 8.5.1 Jumlah Pesanan per Status
 
-**Skenario:** Membandingkan jumlah order pada setiap status dengan data order yang tersimpan.
+**Skenario:** Membandingkan jumlah pesanan pada setiap status di dashboard dengan data pesanan yang tersimpan.
 
-**Hasil Pengujian:** [Isi hasil aktual pengujian.]
+**Hasil:** [Isi hasil pengujian.]
 
 ![Pengujian Ringkasan Status](assets/testing/anggota-4/dashboard-status.png)
 
-#### 8.5.2 Kesesuaian Data dengan Pagination
+#### 8.5.2 Kesesuaian Data dengan Pembagian Halaman
 
-**Skenario:** Memeriksa kesesuaian perhitungan dashboard dengan seluruh data yang memenuhi kriteria, termasuk data pada halaman pagination berikutnya.
+**Skenario:** Mengecek apakah angka di dashboard sudah menghitung seluruh data, termasuk data yang berada di halaman berikutnya.
 
-**Hasil Pengujian:** [Isi hasil aktual pengujian.]
+**Hasil:** [Isi hasil pengujian.]
 
 ![Pengujian Pagination Dashboard](assets/testing/anggota-4/dashboard-pagination.png)
 
 #### 8.5.3 Kesesuaian Rekap Laporan
 
-**Skenario:** Membandingkan hasil rekap harian atau bulanan dengan keseluruhan data order pada periode yang dipilih.
+**Skenario:** Membandingkan hasil rekap harian atau bulanan dengan seluruh data pesanan pada periode yang dipilih.
 
-**Hasil Pengujian:** [Isi hasil aktual pengujian.]
+**Hasil:** [Isi hasil pengujian.]
 
 ![Pengujian Rekap Laporan](assets/testing/anggota-4/dashboard-recap.png)
 
-#### 8.5.4 Pembaruan Otomatis Dashboard
+#### 8.5.4 Dashboard Diperbarui Otomatis
 
-**Skenario:** Melakukan perubahan data order kemudian mengamati pembaruan informasi pada dashboard.
+**Skenario:** Mengubah data pesanan, lalu melihat apakah dashboard ikut berubah tanpa memuat ulang halaman.
 
-**Hasil Pengujian:** [Isi hasil aktual pengujian.]
+**Hasil:** [Isi hasil pengujian.]
 
 ![Pengujian Pembaruan Otomatis](assets/testing/anggota-4/dashboard-auto-refresh.png)
