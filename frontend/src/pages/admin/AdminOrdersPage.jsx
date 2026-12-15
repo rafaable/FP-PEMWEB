@@ -175,7 +175,7 @@ export function AdminOrdersPage() {
                     </td>
                     <td className="px-4 py-3.5 text-deep">{formatTanggal(order.tgl_masuk)}</td>
                     <td className="px-4 py-3.5">
-                      <StatusBadge status={order.status} />
+                      <StatusBadge status={order.status} order={order} />
                     </td>
                     <td className="px-4 py-3.5">
                       <PaymentBadge status={order.status_pembayaran} />

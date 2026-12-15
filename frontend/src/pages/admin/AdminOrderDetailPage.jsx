@@ -116,7 +116,7 @@ export function AdminOrderDetailPage() {
           <div>
             <div className="flex items-center gap-2.5 flex-wrap">
               <h2 className="text-2xl font-display font-semibold text-navy">{order.kode_order}</h2>
-              <StatusBadge status={order.status} />
+              <StatusBadge status={order.status} order={order} />
               <PaymentBadge status={order.status_pembayaran} />
             </div>
             <p className="text-xs text-muted mt-0.5">

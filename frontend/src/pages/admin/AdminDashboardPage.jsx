@@ -397,7 +397,7 @@ export function AdminDashboardPage() {
                       {formatRupiah(order.total_tagihan)}
                     </td>
                     <td className="px-3 py-2.5">
-                      <StatusBadge status={order.status} />
+                      <StatusBadge status={order.status} order={order} />
                     </td>
                     <td className="px-3 py-2.5 text-right">
                       <Link
