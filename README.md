@@ -436,7 +436,7 @@ Pengujian dilakukan untuk memastikan setiap fitur berjalan dengan benar dan sesu
 
 **Skenario:** Pelanggan memasukkan email dan password yang sesuai dengan akun yang sudah terdaftar.
 
-**Hasil:** [Isi hasil pengujian, misalnya: login berhasil dan pelanggan diarahkan ke halaman beranda.]
+**Hasil:** login berhasil dan pelanggan diarahkan ke halaman beranda.
 
 ![Pengujian Login Berhasil](assets/testing/anggota-1/positive-login.png)
 
@@ -444,7 +444,7 @@ Pengujian dilakukan untuk memastikan setiap fitur berjalan dengan benar dan sesu
 
 **Skenario:** Pengguna memasukkan email atau password yang salah.
 
-**Hasil:** [Isi hasil pengujian.]
+**Hasil:** Gagal login karena email tidak terdaftar
 
 ![Pengujian Login Gagal](assets/testing/anggota-1/negative-login.png)
 
@@ -452,7 +452,7 @@ Pengujian dilakukan untuk memastikan setiap fitur berjalan dengan benar dan sesu
 
 **Skenario:** Pengguna mencoba membuka halaman yang bukan haknya, misalnya pelanggan mencoba membuka halaman admin.
 
-**Hasil:** [Isi hasil pengujian.]
+**Hasil:** Akses ditolak karena tidak memiliki hak untuk mengakses
 
 ![Pengujian Hak Akses](assets/testing/anggota-1/role-access.png)
 
