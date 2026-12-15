@@ -29,7 +29,7 @@ const HERO_BUBBLES = [
 
 function SevenDayChart({ data }) {
   if (!data || data.length === 0) return null;
-  const maxVal = Math.max(5, ...data.map((d) => d.count));
+  const maxVal = Math.ceil(Math.max(4, ...data.map((d) => d.count)) / 2) * 2;
   const width = 540;
   const height = 180;
   const padX = 36;
@@ -90,10 +90,10 @@ function SevenDayChart({ data }) {
 }
 
 function StatusDonut({ total, counts }) {
-  const items = STATUS_ORDER.map((label) => ({
+  const items = [...new Set([...STATUS_ORDER, 'Dibatalkan'])].map((label) => ({
     label,
     value: counts[label] || 0,
-    color: STATUS_THEME[label].color,
+    color: STATUS_THEME[label]?.color ?? '#E11D48',
   }));
   const sum = items.reduce((a, b) => a + b.value, 0) || 1;
   const r = 46;
@@ -133,7 +133,7 @@ function StatusDonut({ total, counts }) {
 
       <div className="flex-1 w-full space-y-2.5 text-xs">
         {items.map((item) => {
-          const pct = total > 0 ? Math.round((item.value / total) * 100) : 0;
+          const pct = total > 0 ? (100 * item.value / total).toLocaleString('id-ID', { maximumFractionDigits: 1 }) : 0;
           return (
             <div key={item.label} className="flex items-center justify-between rounded-xl bg-soft px-3 py-2">
               <div className="flex items-center gap-2">
@@ -154,7 +154,7 @@ function StatusDonut({ total, counts }) {
 function MetricCard({ icon: Icon, iconClass, label, value, hint, className = '' }) {
   return (
     <div
-      className={`rounded-3xl border border-line/70 bg-white/90 p-4 shadow-card transition-transform duration-200 hover:-translate-y-0.5 flex items-center gap-3.5 ${className}`}
+      className={`rounded-3xl border border-line/70 bg-white/90 p-4 shadow-card transition-transform duration-200 hover:-translate-y-0.5 flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:gap-3 ${className}`}
     >
       <span
         className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full shadow-[0_8px_18px_-10px_rgba(18,56,75,0.5)] ${iconClass}`}
@@ -181,11 +181,19 @@ export function AdminDashboardPage() {
   if (error && !summary) return <ErrorBanner message={error} onRetry={reload} />;  
   if (!summary) return null;
 
+  const batas = summary.pengaturan?.batas_pengambilan_hari ?? 7;
+  const tarif = summary.pengaturan?.denda_per_hari ?? 2000;
+  const maksimum = summary.pengaturan?.maks_denda_persen ?? 50;
   const firstName = user?.nama?.split(' ')[0] || 'Admin';
 
   return (
     <div className="space-y-6">
-      {/* Top Welcome + Akses Cepat */}
+      {error && (
+        <div role="status" className="rounded-xl bg-amber-50 p-3 text-sm">
+          Pembaruan gagal. Data terakhir masih ditampilkan.{' '}
+          <button type="button" className="underline" onClick={reload}>Coba lagi</button>
+        </div>
+      )}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-5">
         <div className="xl:col-span-7 relative isolate overflow-hidden rounded-[28px] bg-gradient-to-br from-navy-deep via-navy to-deep text-white shadow-card">
           <BubbleDecor items={HERO_BUBBLES} extra={5} tones={['white', 'aqua', 'blue']} seed={21} />
@@ -227,7 +235,7 @@ export function AdminDashboardPage() {
                     <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-aqua/70" />
                     <span className="relative inline-flex h-2 w-2 rounded-full bg-aqua" />
                   </span>
-                  Live · refresh 10 detik
+                  {error ? 'Menunggu pembaruan' : 'Live - refresh 10 detik'}
                 </span>
                 <span className="inline-flex items-center rounded-full bg-white/10 px-3 py-1.5 text-[11px] font-semibold text-cyan-100">
                   Masuk hari ini: {summary.order_masuk_hari_ini} order
@@ -253,7 +261,7 @@ export function AdminDashboardPage() {
 
         <div className="xl:col-span-5 flex flex-col rounded-[28px] border border-line/70 bg-white/90 p-5 shadow-card">
           <h3 className="font-display text-lg font-semibold text-navy mb-3">Akses Cepat</h3>
-          <div className="grid flex-1 grid-cols-4 gap-2.5">
+          <div className="grid flex-1 grid-cols-2 sm:grid-cols-4 gap-2.5">
             {[
               { to: '/admin/order/baru', label: 'Buat Order', icon: Plus, tone: 'bg-sun/40 text-[#8a5a00]' },
               { to: '/admin/layanan', label: 'Kelola Layanan', icon: Shirt, tone: 'bg-aqua/25 text-aqua-deep' },
@@ -280,8 +288,8 @@ export function AdminDashboardPage() {
         </div>
       </div>
 
-      {/* 5 Metric Cards */}
-      <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-4">
+      {/* Ringkasan order */}
+      <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-4">
         <MetricCard
           icon={ClipboardList}
           iconClass="bg-sky text-aqua-deep"
@@ -289,6 +297,7 @@ export function AdminDashboardPage() {
           value={summary.total_orders}
           hint="Semua order"
         />
+        <MetricCard {...STATUS_THEME.Diterima} label="Diterima" value={summary.status_counts.Diterima} />
         <MetricCard
           icon={STATUS_THEME.Diproses.icon}
           iconClass={STATUS_THEME.Diproses.iconClass}
@@ -310,7 +319,11 @@ export function AdminDashboardPage() {
           value={summary.status_counts.Diambil}
           hint={STATUS_THEME.Diambil.hint}
         />
-        <div className="col-span-2 md:col-span-1 rounded-3xl border border-line/70 bg-white/90 p-4 shadow-card transition-transform duration-200 hover:-translate-y-0.5 flex items-center gap-3.5">
+        <MetricCard label="Dibatalkan" icon={AlertCircle} iconClass="bg-rose-100 text-rose-700"
+          value={summary.status_counts.Dibatalkan ?? 0} hint="Tanpa tagihan" />
+      </div>
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="rounded-3xl border border-line/70 bg-white/90 p-4 shadow-card transition-transform duration-200 hover:-translate-y-0.5 flex items-center gap-3.5">
           <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-navy text-white shadow-[0_8px_18px_-10px_rgba(18,56,75,0.6)]">
             <Wallet className="h-5 w-5" />
           </span>
@@ -324,6 +337,11 @@ export function AdminDashboardPage() {
             </div>
           </div>
         </div>
+        <Link to="/admin/rekap" className="rounded-3xl border border-line bg-white p-4 shadow-card">
+          <div className="text-xs font-semibold text-muted">Tunggakan Semua Periode</div>
+          <div className="text-xl font-semibold text-navy">{formatRupiah(summary.total_tunggakan)}</div>
+          <div className="text-xs font-semibold text-aqua-deep">Lihat rincian</div>
+        </Link>
       </div>
 
       {/* Charts */}
@@ -365,6 +383,9 @@ export function AdminDashboardPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-line/70">
+                {summary.recent_orders.length === 0 && (
+                  <tr><td colSpan={6} className="py-6 text-center">Belum ada order.</td></tr>
+                )}
                 {summary.recent_orders.map((order) => (
                   <tr key={order.id_order} className="hover:bg-sky/50">
                     <td className="px-3 py-2.5 font-bold text-navy">{order.kode_order}</td>
@@ -405,7 +426,7 @@ export function AdminDashboardPage() {
                 icon: CalendarDays,
                 tone: 'bg-sun/40 text-[#8a5a00]',
                 title: 'Batas pengambilan',
-                text: `Maksimal 7 hari setelah tanggal selesai. (${summary.overdue_count} order melewati batas)`,
+                text: `Maksimal ${batas} hari setelah tanggal selesai. (${summary.overdue_count} order melewati batas)`,
               },
               {
                 icon: Scale,
@@ -417,7 +438,7 @@ export function AdminDashboardPage() {
                 icon: Banknote,
                 tone: 'bg-[#cfe6fb] text-navy',
                 title: 'Denda keterlambatan',
-                text: 'Berlaku mulai hari ke-8 sebesar Rp2.000/hari (maks 50% subtotal).',
+                text: 'Mulai hari ke-' + (batas + 1) + ' sebesar ' + formatRupiah(tarif) + '/hari (maks. ' + maksimum + '% subtotal).',
               },
             ].map((info) => {
               const Icon = info.icon;
