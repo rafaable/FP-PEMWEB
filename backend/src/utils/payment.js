@@ -1,25 +1,49 @@
-/**
- * Kerangka helper pembayaran milik Anggota 1.
- * Belum dipakai oleh router sampai implementasinya selesai.
- * Status order dan pembayaran menggunakan helper ini pada pekerjaan berikutnya.
- */
+import { enrichOrder } from './orderCalculations.js';
 
-/**
- * Hitung sisa tagihan dari total order, denda, dan pembayaran tersimpan.
- * @param {object} order Order dengan relasi pembayarans.
- * @param {object | undefined} pengaturan Pengaturan denda.
- * @returns {number} Setelah diimplementasikan oleh Anggota 1.
- */
 export function getRemainingPayment(order, pengaturan) {
-  // TODO Anggota 1: gunakan calculateDenda dari orderCalculations.js.
+  const enriched = enrichOrder(order, pengaturan);
+  return enriched.sisa_pembayaran;
 }
 
-/**
- * Validasi metode, jumlah positif, status order, dan batas sisa tagihan.
- * @param {{ order: object, pengaturan?: object, metode: string, jumlah_bayar: unknown }} params
- * @returns {{ metode: string, jumlah_bayar: number }} Setelah diimplementasikan.
- * @throws {Error} Dengan statusCode 400 bila pembayaran tidak sah.
- */
 export function validatePayment({ order, pengaturan, metode, jumlah_bayar }) {
-  // TODO Anggota 1: cek jumlah terhadap data tersimpan di dalam transaksi pemanggil.
+  if (order.status === 'Dibatalkan') {
+    const err = new Error('Order yang dibatalkan tidak dapat menerima pembayaran.');
+    err.statusCode = 400;
+    throw err;
+  }
+
+  if (!['Tunai', 'QRIS', 'Transfer'].includes(metode)) {
+    const err = new Error('Metode pembayaran harus Tunai, QRIS, atau Transfer.');
+    err.statusCode = 400;
+    throw err;
+  }
+
+  const amount = Number(jumlah_bayar);
+
+  if (!Number.isFinite(amount) || amount <= 0) {
+    const err = new Error('Jumlah pembayaran harus lebih dari 0.');
+    err.statusCode = 400;
+    throw err;
+  }
+
+  const remaining = getRemainingPayment(order, pengaturan);
+
+  if (remaining <= 0) {
+    const err = new Error('Order ini sudah lunas.');
+    err.statusCode = 400;
+    throw err;
+  }
+
+  if (amount > remaining) {
+    const err = new Error(
+      `Jumlah pembayaran melebihi sisa tagihan sebesar Rp${remaining.toLocaleString('id-ID')}.`
+    );
+    err.statusCode = 400;
+    throw err;
+  }
+
+  return {
+    metode,
+    jumlah_bayar: amount,
+  };
 }

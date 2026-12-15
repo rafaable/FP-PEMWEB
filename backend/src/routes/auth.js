@@ -33,10 +33,27 @@ router.post('/register', async (req, res, next) => {
   try {
     const { nama, email, password, no_hp, alamat } = req.body;
 
-    if (!nama || !email || !password || !no_hp) {
+    if (
+      !String(nama || '').trim() ||
+      !String(email || '').trim() ||
+      !String(password || '') ||
+      !String(no_hp || '').trim()
+    ) {
       return res.status(400).json({
         message: 'Nama, email, password, dan nomor WhatsApp wajib diisi.',
       });
+    }
+
+    const normalizedEmail = String(email).trim().toLowerCase();
+    const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    const phonePattern = /^\+?[0-9]{9,15}$/;
+
+    if (!emailPattern.test(normalizedEmail)) {
+      return res.status(400).json({ message: 'Format email tidak valid.' });
+    }
+
+    if (!phonePattern.test(String(no_hp).replace(/[\s-]/g, ''))) {
+      return res.status(400).json({ message: 'Format nomor WhatsApp tidak valid.' });
     }
 
     if (String(password).length < 6) {
@@ -44,8 +61,6 @@ router.post('/register', async (req, res, next) => {
         message: 'Password minimal 6 karakter.',
       });
     }
-
-    const normalizedEmail = String(email).trim().toLowerCase();
 
     const [existingPelanggan, existingKaryawan] = await Promise.all([
       prisma.pelanggan.findUnique({ where: { email: normalizedEmail } }),
@@ -164,7 +179,7 @@ router.put('/profile', authenticate, async (req, res, next) => {
   try {
     const { nama, no_hp, alamat, password_lama, password_baru } = req.body;
 
-    if (!nama || !no_hp) {
+    if (!String(nama || '').trim() || !String(no_hp || '').trim()) {
       return res.status(400).json({ message: 'Nama dan nomor WhatsApp wajib diisi.' });
     }
 
@@ -180,7 +195,7 @@ router.put('/profile', authenticate, async (req, res, next) => {
         alamat: alamat !== undefined ? String(alamat).trim() : current.alamat,
       };
 
-      if (password_baru) {
+      if (password_baru !== undefined && password_baru !== '') {
         if (!password_lama) {
           return res.status(400).json({ message: 'Masukkan password lama untuk mengubah password.' });
         }
@@ -188,7 +203,7 @@ router.put('/profile', authenticate, async (req, res, next) => {
         if (!match) {
           return res.status(400).json({ message: 'Password lama tidak sesuai.' });
         }
-        if (String(password_baru).length < 6) {
+        if (String(password_baru).trim().length < 6) {
           return res.status(400).json({ message: 'Password baru minimal 6 karakter.' });
         }
         data.password_hash = await bcrypt.hash(String(password_baru), 10);
@@ -214,7 +229,7 @@ router.put('/profile', authenticate, async (req, res, next) => {
       nama: String(nama).trim(),
       no_hp: String(no_hp).trim(),
     };
-    if (password_baru) {
+    if (password_baru !== undefined && password_baru !== '') {
       if (!password_lama) {
         return res.status(400).json({ message: 'Masukkan password lama untuk mengubah password.' });
       }
@@ -222,7 +237,7 @@ router.put('/profile', authenticate, async (req, res, next) => {
       if (!match) {
         return res.status(400).json({ message: 'Password lama tidak sesuai.' });
       }
-      if (String(password_baru).length < 6) {
+      if (String(password_baru).trim().length < 6) {
         return res.status(400).json({ message: 'Password baru minimal 6 karakter.' });
       }
       dataK.password_hash = await bcrypt.hash(String(password_baru), 10);

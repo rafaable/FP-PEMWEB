@@ -2,6 +2,7 @@ import express from 'express';
 import { prisma } from '../../lib/prisma.js';
 import { requireRole } from '../../middleware/auth.js';
 import { enrichOrder, toNumber } from '../../utils/orderCalculations.js';
+import { validatePayment } from '../../utils/payment.js';
 import { ORDER_INCLUDE, findOrderByParam } from './shared.js';
 
 const router = express.Router();
@@ -162,35 +163,30 @@ async function transitionOrderStatus({ req, expectedFrom, nextStatus, keterangan
       },
     });
 
-    if (payment && Number(payment.jumlah_bayar) > 0) {
-      const metode = payment.metode || 'Tunai';
-      if (!['Tunai', 'QRIS', 'Transfer'].includes(metode)) {
-        const err = new Error('Metode pembayaran harus Tunai, QRIS, atau Transfer.');
-        err.statusCode = 400;
-        throw err;
-      }
-
+    if (payment) {
       const freshForPay = await tx.order.findUnique({
         where: { id_order: existing.id_order },
-        include: { pembayarans: true },
+        include: {
+          pembayarans: true,
+        },
       });
-      const enriched = enrichOrder(freshForPay, pengaturan || undefined);
-      const jumlahBayar = Number(payment.jumlah_bayar);
-      if (jumlahBayar > enriched.sisa_pembayaran) {
-        const err = new Error(
-          `Jumlah pembayaran (Rp${jumlahBayar.toLocaleString('id-ID')}) melebihi sisa tagihan (Rp${enriched.sisa_pembayaran.toLocaleString('id-ID')}).`
-        );
-        err.statusCode = 400;
-        throw err;
-      }
+
+      const validatedPayment = validatePayment({
+        order: freshForPay,
+        pengaturan: pengaturan || undefined,
+        metode: payment.metode || 'Tunai',
+        jumlah_bayar: payment.jumlah_bayar,
+      });
 
       await tx.pembayaran.create({
         data: {
           id_order: existing.id_order,
-          metode,
-          jumlah_bayar: jumlahBayar,
+          metode: validatedPayment.metode,
+          jumlah_bayar: validatedPayment.jumlah_bayar,
           tgl_bayar: new Date(),
-          catatan: payment.catatan ? String(payment.catatan).trim() : 'Pembayaran saat pengambilan',
+          catatan: payment.catatan
+            ? String(payment.catatan).trim()
+            : 'Pembayaran saat pengambilan',
         },
       });
     }

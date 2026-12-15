@@ -38,6 +38,48 @@ router.put('/', async (req, res, next) => {
       template_wa_pengingat,
     } = req.body;
 
+    const numericRules = [
+      {
+        name: 'batas_pengambilan_hari',
+        value: batas_pengambilan_hari,
+        min: 1,
+        max: Infinity,
+        integer: true,
+      },
+      {
+        name: 'denda_per_hari',
+        value: denda_per_hari,
+        min: 0,
+        max: 9999999999.99,
+        integer: false,
+      },
+      {
+        name: 'maks_denda_persen',
+        value: maks_denda_persen,
+        min: 0,
+        max: 100,
+        integer: true,
+      },
+    ];
+
+    for (const rule of numericRules) {
+      if (rule.value === undefined) continue;
+
+      const value = Number(rule.value);
+
+      if (
+        rule.value === '' ||
+        !Number.isFinite(value) ||
+        value < rule.min ||
+        value > rule.max ||
+        (rule.integer && !Number.isInteger(value))
+      ) {
+        return res.status(400).json({
+          message: `Nilai ${rule.name} tidak valid.`,
+        });
+      }
+    }
+
     const updated = await prisma.pengaturan.upsert({
       where: { id_pengaturan: 1 },
       update: {
@@ -47,11 +89,11 @@ router.put('/', async (req, res, next) => {
         ...(jam_operasional !== undefined && { jam_operasional: String(jam_operasional).trim() }),
         ...(no_whatsapp !== undefined && { no_whatsapp: String(no_whatsapp).trim() }),
         ...(batas_pengambilan_hari !== undefined && {
-          batas_pengambilan_hari: Math.max(1, Number(batas_pengambilan_hari)),
+          batas_pengambilan_hari: Number(batas_pengambilan_hari),
         }),
-        ...(denda_per_hari !== undefined && { denda_per_hari: Math.max(0, Number(denda_per_hari)) }),
+        ...(denda_per_hari !== undefined && { denda_per_hari: Number(denda_per_hari) }),
         ...(maks_denda_persen !== undefined && {
-          maks_denda_persen: Math.min(100, Math.max(0, Number(maks_denda_persen))),
+          maks_denda_persen: Number(maks_denda_persen),
         }),
         ...(template_wa_selesai !== undefined && {
           template_wa_selesai: String(template_wa_selesai).trim(),

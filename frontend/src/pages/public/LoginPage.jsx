@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { Eye, EyeOff, Lock, Mail, Sparkles } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { ErrorBanner } from '../../components/StateViews';
@@ -16,11 +16,21 @@ const AUTH_BUBBLES = [
 ];
 
 export function LoginPage() {
-  const { login } = useAuth();
+  const { login, user, loading } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
+  const [searchParams] = useSearchParams();
+  const expired = searchParams.get('expired') === '1';
   const notice = location.state?.notice || '';
   const redirectFrom = location.state?.from || '';
+
+  useEffect(() => {
+    if (!loading && user) {
+      navigate(user.role === 'KARYAWAN' ? '/admin' : '/app', {
+        replace: true,
+      });
+    }
+  }, [loading, user, navigate]);
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -51,6 +61,10 @@ export function LoginPage() {
     setPassword(demoPass);
     setError('');
   };
+
+  if (loading || user) {
+    return null;
+  }
 
   return (
     <div className="hero-atmosphere relative flex min-h-[75vh] items-center overflow-hidden">
@@ -89,9 +103,9 @@ export function LoginPage() {
 
           {/* Form */}
           <div className="rounded-[30px] border border-white/90 bg-white/78 p-5 shadow-[0_28px_70px_-48px_rgba(18,56,75,0.7)] backdrop-blur-md sm:p-7">
-            {notice && (
+            {(notice || expired) && (
               <div className="mb-4 rounded-2xl border border-sun/50 bg-sun/15 px-4 py-3 text-center text-sm font-semibold text-navy">
-                {notice}
+                {expired ? 'Sesi berakhir. Silakan login kembali.' : notice}
               </div>
             )}
 
