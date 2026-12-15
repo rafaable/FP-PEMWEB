@@ -107,6 +107,29 @@ router.post('/', authenticate, requireRole('KARYAWAN'), async (req, res, next) =
       });
     }
 
+    if (!String(nama_layanan).trim() || !String(satuan).trim()) {
+      return res.status(400).json({
+        message: 'Nama layanan dan satuan wajib diisi.',
+      });
+    }
+
+    if (harga > 9999999999.99) {
+      return res.status(400).json({
+        message: 'Harga terlalu besar.',
+      });
+    }
+
+    if (
+      !Number.isInteger(estHari) ||
+      estHari < 1 ||
+      !Number.isInteger(estJam) ||
+      estJam < 1
+    ) {
+      return res.status(400).json({
+        message: 'Estimasi hari dan jam harus bilangan bulat minimal 1.',
+      });
+    }
+
     if (Number.isNaN(estHari) || estHari < 1) {
       return res.status(400).json({
         message: 'Estimasi hari minimal 1.',
@@ -259,12 +282,15 @@ router.put('/:id', authenticate, requireRole('KARYAWAN'), async (req, res, next)
     }
 
     if (data.satuan !== undefined) {
-      perubahan.satuan = String(data.satuan).trim();
+      const satuan = String(data.satuan).trim();
+      if (!satuan) return gagal('Satuan wajib diisi.');
+      perubahan.satuan = satuan;
     }
 
     if (data.estimasi_teks !== undefined) {
-      perubahan.estimasi_teks =
-        String(data.estimasi_teks).trim();
+      const teks = String(data.estimasi_teks).trim();
+      if (!teks) return gagal('Label estimasi wajib diisi.');
+      perubahan.estimasi_teks = teks;
     }
 
     if (data.status_aktif !== undefined) {
@@ -275,18 +301,20 @@ router.put('/:id', authenticate, requireRole('KARYAWAN'), async (req, res, next)
       id_layanan: id,
     };
 
-    // Mencegah perubahan tipe layanan yang
-    // sudah pernah digunakan dalam transaksi
-    if (
-      tipe_layanan !== undefined &&
-      tipe_layanan !== lama.tipe_layanan
-    ) {
+    // Mencegah perubahan tipe dan paket layanan
+    // yang sudah pernah digunakan dalam transaksi
+    const ubahIdentitas =
+      (tipe_layanan !== undefined && tipe_layanan !== lama.tipe_layanan) ||
+      (paket !== undefined && paket !== lama.paket);
 
+    if (ubahIdentitas) {
       where.detail_orders = {
         none: {},
       };
 
-      perubahan.tipe_layanan = tipe_layanan;
+      if (tipe_layanan !== undefined) {
+        perubahan.tipe_layanan = tipe_layanan;
+      }
     }
 
     // Memperbarui data layanan
@@ -306,7 +334,7 @@ router.put('/:id', authenticate, requireRole('KARYAWAN'), async (req, res, next)
     if (err.code === 'P2025') {
       return res.status(409).json({
         message:
-          'Tipe tidak dapat diubah karena layanan sudah dipakai atau tidak lagi tersedia.',
+          'Tipe atau paket tidak dapat diubah karena layanan sudah dipakai atau tidak lagi tersedia.',
       });
     }
 
