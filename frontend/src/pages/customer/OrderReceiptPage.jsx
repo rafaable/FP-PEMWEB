@@ -33,6 +33,7 @@ export function OrderReceiptPage() {
   if (error) return <ErrorBanner message={error} />;
   if (!order) return null;
 
+  const batal = order.status === 'Dibatalkan';
   return (
     <div className="mx-auto max-w-2xl space-y-5">
       <div className="flex items-center justify-between no-print">
@@ -106,6 +107,7 @@ export function OrderReceiptPage() {
                 </td>
                 <td className="py-2.5 text-deep">
                   {d.berat_aktual ?? d.jumlah} {d.layanan?.satuan}
+                  {d.layanan?.tipe_layanan === 'Kiloan' && d.berat_aktual == null && ' (estimasi)'}
                 </td>
                 <td className="py-2.5 text-deep">{formatRupiah(d.harga_satuan_saat_order)}</td>
                 <td className="py-2.5 text-right font-bold text-navy">
@@ -116,12 +118,28 @@ export function OrderReceiptPage() {
           </tbody>
         </table>
 
+        <section className="space-y-2 text-sm">
+          <h2 className="font-bold text-navy">Riwayat Pembayaran</h2>
+          {order.pembayarans?.length ? order.pembayarans.map((p) => (
+            <div key={p.id_pembayaran} className="flex flex-wrap justify-between gap-2">
+              <span>{formatTanggalWaktu(p.tgl_bayar)} - {p.metode}</span>
+              <strong>{formatRupiah(p.jumlah_bayar)}</strong>
+            </div>
+          )) : <p>Belum ada pembayaran.</p>}
+        </section>
+
         <div className="grid grid-cols-1 sm:grid-cols-12 gap-6 items-center">
           <div className="sm:col-span-4 flex flex-col items-center rounded-xl bg-soft p-4">
-            <QRCodeSVG value={order.kode_order} size={88} />
-            <span className="mt-2 text-xs font-bold text-navy">
-              Kode: {order.kode_pengambilan}
-            </span>
+            {batal ? (
+              <p>Order dibatalkan. Tidak ada tagihan.</p>
+            ) : (
+              <>
+                <QRCodeSVG value={order.kode_order} size={88} />
+                <span className="mt-2 text-xs font-bold text-navy">
+                  Kode: {order.kode_pengambilan}
+                </span>
+              </>
+            )}
           </div>
 
           <div className="sm:col-span-8 space-y-2 text-sm">
@@ -136,7 +154,7 @@ export function OrderReceiptPage() {
               <span className="font-semibold">{formatRupiah(order.denda)}</span>
             </div>
             <div className="flex justify-between border-t border-line pt-2 text-base font-bold text-navy">
-              <span>Total Tagihan</span>
+              <span>{batal ? 'Nilai sebelum pembatalan' : 'Total Tagihan'}</span>
               <span>{formatRupiah(order.total_tagihan)}</span>
             </div>
             <div className="flex justify-between text-emerald-700 font-bold">
@@ -145,7 +163,7 @@ export function OrderReceiptPage() {
             </div>
             <div className="flex justify-between font-bold text-aqua-deep">
               <span>Sisa Pembayaran</span>
-              <span>{formatRupiah(order.sisa_pembayaran)}</span>
+              <span>{formatRupiah(batal ? 0 : order.sisa_pembayaran)}</span>
             </div>
             <div className="flex justify-between items-center pt-1">
               <span className="text-muted">Status Pembayaran</span>
