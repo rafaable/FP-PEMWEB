@@ -339,7 +339,7 @@ export function AdminDashboardPage() {
         </div>
         <Link to="/admin/rekap" className="rounded-3xl border border-line bg-white p-4 shadow-card">
           <div className="text-xs font-semibold text-muted">Tunggakan Semua Periode</div>
-          <div className="text-xl font-semibold text-navy">{formatRupiah(summary.total_tunggakan)}</div>
+          <div className="font-display text-xl font-semibold leading-tight text-navy">{formatRupiah(summary.total_tunggakan)}</div>
           <div className="text-xs font-semibold text-aqua-deep">Lihat rincian</div>
         </Link>
       </div>
