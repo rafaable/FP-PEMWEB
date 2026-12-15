@@ -66,7 +66,7 @@ export function OrderReceiptPage() {
             </div>
             <div className="text-lg font-display font-semibold text-navy">{order.kode_order}</div>
             <div className="mt-1">
-              <StatusBadge status={order.status} />
+              <StatusBadge status={order.status} order={order} />
             </div>
           </div>
         </div>

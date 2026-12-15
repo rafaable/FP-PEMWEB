@@ -116,7 +116,7 @@ export function CustomerOrderDetailPage() {
                   <h2 className="text-lg font-display font-semibold text-navy">
                     Pesanan {order.kode_order}
                   </h2>
-                  <StatusBadge status={order.status} />
+                  <StatusBadge status={order.status} order={order} />
                 </div>
                 <p className="text-sm text-deep mt-0.5">
                   {order.status === 'Selesai'
