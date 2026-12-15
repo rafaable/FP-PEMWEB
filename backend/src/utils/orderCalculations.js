@@ -15,9 +15,9 @@ export function toNumber(val) {
  * Starting day 8 => (diffDays - batas_pengambilan_hari) * denda_per_hari,
  * capped at maks_denda_persen% of order subtotal.
  */
-export function calculateDenda(order, rules = DEFAULT_RULES) {
+export function calculateDenda(order, rules = DEFAULT_RULES, now = new Date()) {
   const subtotal = toNumber(order.total_harga);
-  if (!order.tgl_selesai || order.status === 'Dibatalkan') {
+  if (!order.tgl_selesai || !['Selesai', 'Diambil'].includes(order.status)) {
     return {
       hari_sejak_selesai: 0,
       hari_terlambat: 0,
@@ -32,14 +32,14 @@ export function calculateDenda(order, rules = DEFAULT_RULES) {
   const maksPersen = Number(rules.maks_denda_persen ?? 50);
 
   const batasPengambilan = new Date(selesaiDate.getTime() + batasHari * 86400 * 1000);
-  const refDate = order.tgl_diambil ? new Date(order.tgl_diambil) : new Date();
+  const refDate = order.tgl_diambil ? new Date(order.tgl_diambil) : new Date(now);
 
   const diffMs = Math.max(0, refDate.getTime() - selesaiDate.getTime());
   const hariSejakSelesai = Math.floor(diffMs / (1000 * 60 * 60 * 24));
   const hariTerlambat = Math.max(0, hariSejakSelesai - batasHari);
 
   const rawDenda = hariTerlambat * dendaPerHari;
-  const maxDenda = Math.round((subtotal * maksPersen) / 100);
+  const maxDenda = Math.floor(subtotal * maksPersen) / 100;
   const denda = Math.min(rawDenda, maxDenda);
 
   return {

@@ -25,22 +25,28 @@ router.put('/:id', requireRole('KARYAWAN'), async (req, res, next) => {
     const pengaturan = await prisma.pengaturan.findUnique({ where: { id_pengaturan: 1 } });
 
     const updated = await prisma.$transaction(async (tx) => {
+      const freshOrder = await tx.order.findUnique({ where: { id_order: order.id_order }, include: ORDER_INCLUDE });
+      if (!freshOrder || !['Diterima', 'Diproses'].includes(freshOrder.status)) {
+        const err = new Error('Status order sudah berubah.');
+        err.statusCode = 409;
+        throw err;
+      }
       if (Array.isArray(details) && details.length > 0) {
-        const detailMap = new Map(order.detail_orders.map((d) => [d.id_detail, d]));
+        const detailMap = new Map(freshOrder.detail_orders.map((d) => [d.id_detail, d]));
         let totalKiloan = 0;
         let hasKiloan = false;
 
         // Calculate new weights and check 50kg limit across all kiloan details
         const updates = [];
-        for (const d of order.detail_orders) {
+        for (const d of freshOrder.detail_orders) {
           const incoming = details.find((x) => Number(x.id_detail) === d.id_detail);
           let effectiveWeightOrQty = toNumber(d.berat_aktual ?? d.jumlah);
 
           if (incoming) {
             if (d.layanan.tipe_layanan === 'Kiloan') {
               const berat = Number(incoming.berat_aktual);
-              if (Number.isNaN(berat) || berat <= 0) {
-                const err = new Error(`Berat aktual untuk ${d.layanan.nama_layanan} harus lebih dari 0.`);
+              if (!Number.isFinite(berat) || berat <= 0 || Math.abs(berat * 100 - Math.round(berat * 100)) > 1e-8) {
+                const err = new Error(`Berat aktual untuk ${d.layanan.nama_layanan} harus lebih dari 0 dan maksimal dua angka desimal.`);
                 err.statusCode = 400;
                 throw err;
               }
@@ -61,6 +67,7 @@ router.put('/:id', requireRole('KARYAWAN'), async (req, res, next) => {
         }
 
         if (hasKiloan) {
+          totalKiloan = Math.round(totalKiloan * 100) / 100;
           if (totalKiloan < 1) {
             const err = new Error('Minimal total berat layanan kiloan adalah 1 kg.');
             err.statusCode = 400;
@@ -91,20 +98,27 @@ router.put('/:id', requireRole('KARYAWAN'), async (req, res, next) => {
       });
       const newTotal = latestDetails.reduce((sum, item) => sum + toNumber(item.subtotal), 0);
 
+      const totalPaid = freshOrder.pembayarans.reduce((sum, payment) => sum + Math.round(toNumber(payment.jumlah_bayar) * 100), 0);
+      if (Math.round(newTotal * 100) < totalPaid) {
+        const err = new Error('Total harga setelah penimbangan tidak boleh lebih kecil dari jumlah yang sudah dibayar.');
+        err.statusCode = 400;
+        throw err;
+      }
+
       return tx.order.update({
         where: { id_order: order.id_order },
         data: {
           total_harga: newTotal,
-          catatan: catatan !== undefined ? String(catatan).trim() : order.catatan,
+          catatan: catatan !== undefined ? String(catatan).trim() : freshOrder.catatan,
           metode_pengantaran:
             metode_pengantaran && ['Antar di Tempat', 'Antar-Jemput'].includes(metode_pengantaran)
               ? metode_pengantaran
-              : order.metode_pengantaran,
-          id_karyawan: order.id_karyawan ?? req.user.id,
+              : freshOrder.metode_pengantaran,
+          id_karyawan: freshOrder.id_karyawan ?? req.user.id,
         },
         include: ORDER_INCLUDE,
       });
-    }, { maxWait: 15000, timeout: 30000 });
+    }, { maxWait: 15000, timeout: 30000, isolationLevel: 'Serializable' });
 
     return res.json({
       message: 'Data order dan penimbangan berhasil diperbarui.',
@@ -127,7 +141,7 @@ async function transitionOrderStatus({ req, expectedFrom, nextStatus, keterangan
     const err = new Error(
       `Transisi status tidak sah: order berstatus "${existing.status}" tidak dapat diubah menjadi "${nextStatus}".`
     );
-    err.statusCode = 400;
+    err.statusCode = existing.status === nextStatus ? 409 : 400;
     throw err;
   }
 
@@ -150,6 +164,22 @@ async function transitionOrderStatus({ req, expectedFrom, nextStatus, keterangan
       const err = new Error('Status order sudah berubah oleh proses lain.');
       err.statusCode = 409;
       throw err;
+    }
+
+    if (nextStatus === 'Diproses') {
+      const details = await tx.detailOrder.findMany({
+        where: { id_order: existing.id_order },
+        include: { layanan: true },
+      });
+      const missingWeight = details.some((detail) =>
+        detail.layanan.tipe_layanan === 'Kiloan' &&
+        (detail.berat_aktual == null || toNumber(detail.berat_aktual) <= 0)
+      );
+      if (missingWeight) {
+        const err = new Error('Timbang dulu cucian kiloan.');
+        err.statusCode = 400;
+        throw err;
+      }
     }
 
     await tx.logStatus.create({

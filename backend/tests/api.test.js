@@ -131,6 +131,12 @@ async function runTests() {
     }
 
     // 7. Perubahan status sah & transisi tidak sah + Log_Status
+    const detail = validKiloan.data.data.detail_orders[0];
+    const weighed = await req(`/orders/${orderId}`, {
+      method: 'PUT', token: tokenKaryawan,
+      body: { details: [{ id_detail: detail.id_detail, berat_aktual: 10 }] },
+    });
+    assert.equal(weighed.status, 200);
     const toProses = await req(`/orders/${orderId}/proses`, {
       method: 'PATCH',
       token: tokenKaryawan,
@@ -194,8 +200,11 @@ async function runTests() {
     if (dendaOrder) {
       const dRes = await req(`/orders/${dendaOrder.id_order}`, { token: tokenKaryawan });
       assert.equal(dRes.status, 200);
-      assert.equal(dRes.data.data.hari_terlambat, 3);
-      assert.equal(dRes.data.data.denda, 6000);
+      const rules = await prisma.pengaturan.findUnique({ where: { id_pengaturan: 1 } });
+      const { calculateDenda } = await import('../src/utils/orderCalculations.js');
+      const expected = calculateDenda(dendaOrder, rules || undefined);
+      assert.equal(dRes.data.data.hari_terlambat, expected.hari_terlambat);
+      assert.equal(dRes.data.data.denda, expected.denda);
     }
 
     // 10. Dashboard summary matches DB

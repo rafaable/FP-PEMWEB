@@ -29,26 +29,41 @@ export function CustomerOrderDetailPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  const loadOrder = async () => {
-    try {
-      setLoading(true);
-      setError('');
-      const res = await apiFetch(`/orders/${id}`);
-      setOrder(res.data);
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setLoading(false);
-    }
-  };
+  const [attempt, setAttempt] = useState(0);
+  const [notFound, setNotFound] = useState(false);
 
   useEffect(() => {
-    loadOrder();
-  }, [id]);
+    let active = true;
+    setLoading(true);
+    setOrder(null);
+    setError('');
+    setNotFound(false);
+    apiFetch(`/orders/${id}`).then((res) => {
+      if (active) setOrder(res.data);
+    }).catch((err) => {
+      if (!active) return;
+      if ([403, 404].includes(err.status)) setNotFound(true);
+      else setError(err.message);
+    }).finally(() => {
+      if (active) setLoading(false);
+    });
+    return () => { active = false; };
+  }, [id, attempt]);
 
   if (loading) return <LoadingSpinner label="Memuat detail pesanan..." />;
-  if (error) return <ErrorBanner message={error} onRetry={loadOrder} />;
-  if (!order) return null;
+  if (error) return <ErrorBanner message={error} onRetry={() => setAttempt((n) => n + 1)} />;
+  if (notFound || !order) return (
+    <div className="rounded-2xl border border-line bg-white p-6 text-navy">
+      <h1 className="text-lg font-bold">Pesanan tidak ditemukan</h1>
+      <p className="my-2 text-sm text-muted">Pesanan tidak tersedia atau bukan milik akun kamu.</p>
+      <Link to="/app/pesanan" className="font-semibold underline">Kembali ke Pesanan Saya</Link>
+    </div>
+  );
+
+  const steps = ['Diterima', 'Diproses', 'Selesai', 'Diambil'];
+  const cancelled = order.status === 'Dibatalkan';
+  const currentStep = cancelled ? 0 : steps.indexOf(order.status);
+  const cancellation = [...(order.log_statuses || [])].reverse().find((log) => log.status_baru === 'Dibatalkan');
 
   return (
     <div className="space-y-5">
@@ -81,9 +96,8 @@ export function CustomerOrderDetailPage() {
           <AlertTriangle className="h-5 w-5 shrink-0 text-rose-600 mt-0.5" />
           <div>
             <strong>Denda Keterlambatan Pengambilan ({order.hari_terlambat} hari):</strong> Cucian
-            melewati batas pengambilan 7 hari sejak selesai ({formatTanggal(order.tgl_selesai)}).
-            Denda berjalan sebesar <strong>{formatRupiah(order.denda)}</strong> (maksimal 50% dari
-            subtotal).
+            melewati batas pengambilan ({formatTanggalWaktu(order.batas_pengambilan)}).
+            Denda berjalan sebesar <strong>{formatRupiah(order.denda)}</strong>.
           </div>
         </div>
       )}
@@ -118,6 +132,19 @@ export function CustomerOrderDetailPage() {
               </div>
             </div>
           </div>
+
+          <section className="rounded-3xl border border-line/70 bg-white/90 p-5 shadow-card space-y-4">
+            <h3 className="font-display font-semibold text-navy">Progres Pesanan</h3>
+            <ol className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              {steps.map((step, index) => (
+                <li key={step} aria-current={!cancelled && index === currentStep ? 'step' : undefined}
+                  className={`rounded-xl border p-3 text-center text-xs font-semibold ${index <= currentStep ? 'border-cyan-200 bg-sky text-navy' : 'border-line text-muted'}`}>
+                  <span className="block mb-1">{index <= currentStep ? '✓' : index + 1}</span>{step}
+                </li>
+              ))}
+            </ol>
+            {cancelled && <p className="rounded-xl bg-rose-50 p-3 text-sm text-rose-800">Dibatalkan: {cancellation?.keterangan || 'Tidak ada keterangan pembatalan.'}</p>}
+          </section>
 
           {/* Informasi Pesanan */}
           <div className="rounded-3xl border border-line/70 bg-white/90 p-5 shadow-card space-y-4">
@@ -220,7 +247,7 @@ export function CustomerOrderDetailPage() {
                         {d.layanan?.tipe_layanan === 'Kiloan'
                           ? d.berat_aktual !== null
                             ? `${d.berat_aktual} kg`
-                            : 'Menunggu timbang'
+                            : 'Menunggu penimbangan'
                           : '—'}
                       </td>
                       <td className="px-3 py-3 text-deep">
@@ -257,7 +284,7 @@ export function CustomerOrderDetailPage() {
                       />
                       <div className="text-xs">
                         <div className="font-bold text-navy">{log.status_baru}</div>
-                        <div className="text-muted">{formatTanggalWaktu(log.waktu_ubah)}</div>
+                        <div className="text-muted">{formatTanggalWaktu(log.waktu_ubah)} · {log.karyawan?.nama || 'Pelanggan'}</div>
                         {log.keterangan && (
                           <div className="text-deep mt-0.5">{log.keterangan}</div>
                         )}
