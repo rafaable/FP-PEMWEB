@@ -504,7 +504,7 @@ Pengujian dilakukan untuk memastikan setiap fitur berjalan dengan benar dan sesu
 
 **Skenario:** Karyawan mengubah status pesanan sesuai urutan yang diperbolehkan.
 
-**Hasil:** [Isi hasil pengujian.]
+**Hasil:** PASS - Status pesanan berhasil diubah sesuai alur yang diperbolehkan.
 
 ![Pengujian Perubahan Status Berhasil](assets/testing/anggota-3/positive-status-update.png)
 
@@ -512,7 +512,7 @@ Pengujian dilakukan untuk memastikan setiap fitur berjalan dengan benar dan sesu
 
 **Skenario:** Karyawan mencoba mengubah status pesanan dengan urutan yang tidak diperbolehkan.
 
-**Hasil:** [Isi hasil pengujian.]
+**Hasil:** PASS - Sistem menolak transisi status tidak valid dan pengambilan pesanan sebelum pelunasan.
 
 ![Pengujian Perubahan Status Tidak Valid](assets/testing/anggota-3/negative-status-update.png)
 
@@ -520,7 +520,7 @@ Pengujian dilakukan untuk memastikan setiap fitur berjalan dengan benar dan sesu
 
 **Skenario:** Mengecek riwayat status setelah status pesanan berhasil diubah.
 
-**Hasil:** [Isi hasil pengujian.]
+**Hasil:** PASS - Setiap perubahan status yang berhasil tercatat dalam riwayat status pesanan.
 
 ![Pengujian Riwayat Status](assets/testing/anggota-3/status-history.png)
 
@@ -528,7 +528,7 @@ Pengujian dilakukan untuk memastikan setiap fitur berjalan dengan benar dan sesu
 
 **Skenario:** Mengecek perhitungan denda pada pesanan yang sudah melewati batas waktu pengambilan.
 
-**Hasil:** [Isi hasil pengujian.]
+**Hasil:** PASS - Denda keterlambatan dihitung sesuai aturan bisnis yang berlaku.
 
 ![Pengujian Perhitungan Denda](assets/testing/anggota-3/fine-calculation.png)
 
@@ -536,7 +536,7 @@ Pengujian dilakukan untuk memastikan setiap fitur berjalan dengan benar dan sesu
 
 **Skenario:** Pengguna mencoba mengubah pesanan yang sudah berstatus Diambil atau Dibatalkan.
 
-**Hasil:** [Isi hasil pengujian.]
+**Hasil:** PASS - Pesanan yang telah mencapai status akhir tidak dapat diubah melalui transisi status biasa.
 
 ![Pengujian Status Terminal](assets/testing/anggota-3/terminal-status.png)
 
