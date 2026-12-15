@@ -161,7 +161,7 @@ export function AdminOrderDetailPage() {
             {order.status === 'Diproses' &&
               'Order sedang diproses. Hanya dapat berpindah ke Selesai melalui Tandai Selesai.'}
             {order.status === 'Selesai' &&
-              'Cucian selesai dan siap diambil. Catat pengambilan ketika pelanggan datang.'}
+              (Number(order.sisa_pembayaran) > 0 ? 'Lunasi sisa tagihan melalui bagian pembayaran sebelum mencatat pengambilan.' : 'Cucian selesai dan siap diambil. Catat pengambilan ketika pelanggan datang.')}
             {order.status === 'Diambil' && 'Order telah selesai dan diambil oleh pelanggan.'}
             {order.status === 'Dibatalkan' && 'Order telah dibatalkan (status akhir).'}
           </div>
@@ -203,7 +203,7 @@ export function AdminOrderDetailPage() {
           {order.status === 'Selesai' && (
             <button
               type="button"
-              disabled={busy}
+              disabled={busy || Number(order.sisa_pembayaran) > 0}
               onClick={() => handleStatusTransition('ambil')}
               className="inline-flex items-center gap-1.5 rounded-xl bg-navy px-5 py-2.5 text-sm font-bold text-white hover:bg-aqua-deep disabled:opacity-50 cursor-pointer"
             >

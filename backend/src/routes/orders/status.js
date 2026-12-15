@@ -221,11 +221,17 @@ async function transitionOrderStatus({ req, expectedFrom, nextStatus, keterangan
       });
     }
 
-    return tx.order.findUnique({
+    const finalOrder = await tx.order.findUnique({
       where: { id_order: existing.id_order },
       include: ORDER_INCLUDE,
     });
-  }, { maxWait: 15000, timeout: 30000 });
+    if (nextStatus === 'Diambil' && Math.round(enrichOrder(finalOrder, pengaturan || undefined).sisa_pembayaran * 100) > 0) {
+      const err = new Error('Pesanan belum lunas. Silakan lunasi sisa tagihan sebelum mengambil cucian.');
+      err.statusCode = 400;
+      throw err;
+    }
+    return finalOrder;
+  }, { maxWait: 15000, timeout: 30000, isolationLevel: 'Serializable' });
 
   return enrichOrder(updated, pengaturan || undefined);
 }
