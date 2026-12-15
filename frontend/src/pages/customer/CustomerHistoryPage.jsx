@@ -1,4 +1,4 @@
-import { useState } from 'react';                          
+import { useEffect, useState } from 'react';                          
 import { Link } from 'react-router-dom';
 import { ChevronLeft, ChevronRight, FileText } from 'lucide-react';
 import { useFetch } from '../../hooks/useFetch';           
@@ -13,6 +13,7 @@ export function CustomerHistoryPage() {
   const params = new URLSearchParams({
     status: 'riwayat',
     period,
+    sort: 'newest',
     page: String(page),
     limit: '8',
   });
@@ -20,6 +21,12 @@ export function CustomerHistoryPage() {
 
   const orders = data?.data || [];
   const pagination = data?.pagination || { page: 1, totalPages: 1, total: 0 };
+
+  useEffect(() => {
+    if (!loading && !error && data && pagination.page === page && page > pagination.totalPages) {
+      setPage(pagination.totalPages);
+    }
+  }, [loading, error, data, page, pagination.page, pagination.totalPages]);
 
   return (
     <div className="space-y-6">
@@ -50,7 +57,7 @@ export function CustomerHistoryPage() {
 
       {loading ? (
         <LoadingSpinner label="Memuat riwayat pesanan..." />
-      ) : orders.length === 0 ? (
+      ) : error ? null : orders.length === 0 ? (
         <EmptyState
           title="Belum ada riwayat pesanan"
           description="Pesanan yang telah Diambil atau Dibatalkan akan muncul di halaman ini."
